@@ -2,28 +2,22 @@
 
 const ASCII_TEMPLATES = [
   {
+    id: "seraphim",
+    name: "Biblical Seraphim",
+    description: "6-winged celestial seraphim with interlocking eye-studded golden wheels and fiery core.",
+    preview: " \\\\  .-=(O)=-.  //\n  \\\\/ (o)@(o) \\// \n  //\\  '-=-'  /\\\\ \n //   / | | \\   \\\\"
+  },
+  {
     id: "butterfly",
     name: "Morpho Butterfly",
     description: "Flapping 3D iridescent blue butterfly with gold wingtips and obsidian veins.",
     preview: "  .-==-.  .-==-. \n /##@@##\\/##@@##\\\n \\==@@==/\\==@@==/\n   '--'    '--'  "
   },
   {
-    id: "skull",
-    name: "Phantom Skull",
-    description: "Rotating 3D ivory cranium with glowing crimson-violet hollow sockets.",
-    preview: "   .---===---.   \n  /  (O) (O)  \\  \n  |     ^     |  \n   \\ |#|#|#| /   "
-  },
-  {
-    id: "face",
-    name: "Sculpted Face",
-    description: "Rotating 3D shaded portrait with lifelike contours and bright eyes.",
-    preview: "   .---------.\n  /  (*) (*)  \\\n |      |      |\n  \\   \\===/   /"
-  },
-  {
     id: "buildings",
     name: "Neon Skyline",
-    description: "Orbiting 3D city skyscrapers with lit amber/cyan windows and rooftop beacons.",
-    preview: "   |*|   |===|   \n |==|*|  |#:#| |*\n |#:#:#| |#:#| |#\n ================="
+    description: "Orbiting 3D city skyscrapers with dense lit amber/cyan windows, spires, and beacons.",
+    preview: "    |   |===|    \n  |=|*| |#:#| |*|\n  |#:#| |#:#| |#|\n  ==============="
   },
   {
     id: "rocket",
@@ -232,9 +226,8 @@ class Ascii3DEngine {
     };
 
     switch (this.template) {
+      case "seraphim": this.renderSeraphim(plot, cols, rows, this.time); break;
       case "butterfly": this.renderButterfly(plot, cols, rows, this.time); break;
-      case "skull": this.renderSkull(plot, cols, rows, this.time); break;
-      case "face": this.renderFace(plot, cols, rows, this.time); break;
       case "buildings": this.renderBuildings(plot, cols, rows, this.time); break;
       case "rocket": this.renderRocket(plot, cols, rows, this.time); break;
       case "sword": this.renderSword(plot, cols, rows, this.time); break;
@@ -290,6 +283,114 @@ class Ascii3DEngine {
     };
   }
 
+  // 0. BIBLICALLY ACCURATE SERAPHIM (6 beating feathered wings + 3 eye-studded gyroscopic golden rings + fiery core)
+  renderSeraphim(plot, cols, rows, t) {
+    const scale = this.fitScale(cols, rows) * 1.45;
+    const baseAy = Math.sin(t * 0.45) * 0.35;
+    const baseAx = 0.14 + Math.cos(t * 0.35) * 0.08;
+
+    // 1. Radiant Central Watching Eye & White-Hot Celestial Core
+    const coreR = 0.56;
+    for (let lat = -Math.PI / 2; lat <= Math.PI / 2; lat += 0.1) {
+      for (let lon = 0; lon < Math.PI * 2; lon += 0.1) {
+        const x = coreR * Math.cos(lat) * Math.sin(lon);
+        const y = coreR * Math.sin(lat);
+        const z = coreR * Math.cos(lat) * Math.cos(lon);
+        const p = this.project3D(x, y, z, baseAx, baseAy, 5.4, scale, cols, rows);
+
+        // Central all-seeing eye on front of core
+        const frontDist = Math.hypot(x * 1.2, y * 1.6);
+        let rgb = [255, 214, 96];
+        let lum = 0.92;
+        if (z > 0.2 && frontDist < 0.26) {
+          rgb = frontDist < 0.11 ? [64, 240, 255] : [255, 255, 255];
+          lum = 1.0;
+        } else if (z < 0) {
+          rgb = [255, 132, 46];
+          lum = 0.65;
+        }
+        plot(p.px, p.py, p.ooz + 0.008, lum, rgb);
+      }
+    }
+
+    // 2. Three Interlocking Gyroscopic Golden Ophanim Wheels Studded with Luminous Eyes
+    const rings = [
+      { r: 1.12, rx: t * 0.85, ry: t * 0.55, band: 0.12, eyeCount: 10 },
+      { r: 1.56, rx: -t * 0.6, ry: t * 0.95, band: 0.13, eyeCount: 14 },
+      { r: 1.98, rx: t * 0.42, ry: -t * 0.72, band: 0.11, eyeCount: 16 }
+    ];
+
+    for (const ring of rings) {
+      const crx = Math.cos(ring.rx), srx = Math.sin(ring.rx);
+      const cry = Math.cos(ring.ry), sry = Math.sin(ring.ry);
+
+      for (let a = 0; a < Math.PI * 2; a += 0.045) {
+        const eyePhase = ((a / (Math.PI * 2)) * ring.eyeCount) % 1;
+        const isEye = Math.abs(eyePhase - 0.5) < 0.13;
+        const isIris = Math.abs(eyePhase - 0.5) < 0.05;
+
+        for (let b = -ring.band; b <= ring.band; b += 0.055) {
+          const x0 = (ring.r + b) * Math.cos(a);
+          const y0 = (ring.r + b) * Math.sin(a);
+          const z0 = b * 0.35;
+
+          // Rotate ring on its own gyroscopic axes
+          const y1 = y0 * crx - z0 * srx;
+          const z1 = y0 * srx + z0 * crx;
+          const x2 = x0 * cry + z1 * sry;
+          const z2 = -x0 * sry + z1 * cry;
+
+          const p = this.project3D(x2, y1, z2, baseAx, baseAy, 5.4, scale, cols, rows);
+          let rgb;
+          let lum;
+          if (isIris && Math.abs(b) < 0.05) {
+            rgb = [72, 242, 255]; // Glowing cyan watching iris
+            lum = 1.0;
+          } else if (isEye && Math.abs(b) < 0.09) {
+            rgb = [255, 252, 240]; // White eye sclera
+            lum = 0.95;
+          } else {
+            const fire = 0.5 + 0.5 * Math.sin(a * 4 + t * 3);
+            rgb = fire > 0.45 ? [255, 198, 68] : [245, 118, 42]; // Burnished gold & seraphic fire
+            lum = 0.55 + 0.4 * fire;
+          }
+          plot(p.px, p.py, p.ooz, lum, rgb);
+        }
+      }
+    }
+
+    // 3. Six Sweeping Feathered Seraphim Wings (3 Pairs: Upper, Middle, Lower)
+    const wingPairs = [
+      { yOff: 0.55, tilt: 0.62, span: 2.35, phase: 0.0 },
+      { yOff: 0.0, tilt: 0.04, span: 2.6, phase: 0.8 },
+      { yOff: -0.58, tilt: -0.52, span: 2.2, phase: 1.6 }
+    ];
+
+    for (const pair of wingPairs) {
+      const flap = Math.sin(t * 2.6 + pair.phase) * 0.32;
+      for (const side of [-1, 1]) {
+        for (let u = 0.22; u <= 1.0; u += 0.05) {
+          const featherWidth = Math.sin(u * Math.PI) * 0.52;
+          for (let v = -featherWidth; v <= featherWidth; v += 0.065) {
+            const localX = u * pair.span;
+            const localY = pair.yOff + localX * Math.sin(pair.tilt) + v;
+            const localZ = -0.35 - Math.sin(u * Math.PI * 0.85) * 0.55 + localX * Math.sin(flap) * 0.45;
+            const x3 = side * localX * Math.cos(flap * 0.65);
+
+            const p = this.project3D(x3, localY, localZ, baseAx, baseAy, 5.4, scale, cols, rows);
+            const isTip = u > 0.82;
+            const isQuill = Math.abs(v) < 0.06;
+            const rgb = isTip
+              ? [255, 110, 56]     // Fiery seraphic wingtips
+              : (isQuill ? [255, 248, 220] : [246, 224, 178]); // Radiant ivory-gold feathers
+            const lum = isTip ? 0.92 : (isQuill ? 0.96 : 0.62 + 0.25 * (1 - u));
+            plot(p.px, p.py, p.ooz, lum, rgb);
+          }
+        }
+      }
+    }
+  }
+
   // 1. MORPHO BUTTERFLY (Flapping 3D wings, iridescent blue + gold tips + bronze body)
   renderButterfly(plot, cols, rows, t) {
     const scale = this.fitScale(cols, rows) * 1.55;
@@ -337,121 +438,45 @@ class Ascii3DEngine {
     }
   }
 
-  // 2. PHANTOM SKULL (Bone-ivory 3D cranium + glowing crimson-violet sockets + teeth)
-  renderSkull(plot, cols, rows, t) {
-    const scale = this.fitScale(cols, rows) * 1.65;
-    const ay = Math.sin(t * 0.85) * 0.7;
-    const ax = Math.sin(t * 0.5) * 0.14;
-
-    // Cranium dome
-    for (let lat = -0.35; lat <= Math.PI / 2; lat += 0.07) {
-      for (let lon = 0; lon < Math.PI * 2; lon += 0.06) {
-        const x = 1.22 * Math.cos(lat) * Math.sin(lon);
-        const y = 1.32 * Math.sin(lat) + 0.25;
-        const z = 1.18 * Math.cos(lat) * Math.cos(lon);
-
-        // Carve eye sockets & nose on front face (z > 0.3)
-        if (z > 0.3) {
-          const leftEye = Math.hypot((x + 0.44) * 1.15, (y - 0.12) * 1.3);
-          const rightEye = Math.hypot((x - 0.44) * 1.15, (y - 0.12) * 1.3);
-          const nose = Math.hypot(x * 1.9, (y + 0.28) * 1.3);
-          if (leftEye < 0.34 || rightEye < 0.34) {
-            const glow = this.project3D(x * 0.82, y, z * 0.72, ax, ay, 5.2, scale, cols, rows);
-            plot(glow.px, glow.py, glow.ooz, 0.75 + 0.25 * Math.sin(t * 4), [255, 68, 112]);
-            continue;
-          }
-          if (nose < 0.24) continue;
-        }
-
-        const p = this.project3D(x, y, z, ax, ay, 5.2, scale, cols, rows);
-        const lum = Math.max(0.18, (x * 0.35 + y * 0.45 + z * 0.75 + 1.1) / 2.2);
-        const bone = [
-          Math.min(255, Math.round(210 + lum * 45)),
-          Math.min(255, Math.round(202 + lum * 42)),
-          Math.min(255, Math.round(182 + lum * 36))
-        ];
-        plot(p.px, p.py, p.ooz, lum, bone);
-      }
-    }
-
-    // Jaw + teeth
-    for (let tx = -0.68; tx <= 0.68; tx += 0.1) {
-      for (let ty = -1.15; ty <= -0.48; ty += 0.08) {
-        const z = Math.sqrt(Math.max(0.05, 0.9 - tx * tx * 0.9)) * 0.85;
-        const isGap = ty < -0.65 && ty > -0.92 && Math.abs(Math.sin(tx * 16)) < 0.32;
-        if (isGap) continue;
-        const p = this.project3D(tx, ty, z, ax, ay, 5.2, scale, cols, rows);
-        plot(p.px, p.py, p.ooz, 0.82, [242, 236, 218]);
-      }
-    }
-  }
-
-  // 3. SCULPTED 3D FACE (Warm natural skin tones + bright cyan eyes + subtle lips)
-  renderFace(plot, cols, rows, t) {
-    const scale = this.fitScale(cols, rows) * 1.65;
-    const ay = Math.sin(t * 0.75) * 0.65;
-    const ax = Math.sin(t * 0.45) * 0.12;
-
-    for (let u = -1.0; u <= 1.0; u += 0.045) {
-      for (let v = -1.25; v <= 1.25; v += 0.055) {
-        const r2 = u * u * 1.05 + v * v * 0.65;
-        if (r2 > 1.0) continue;
-        let z = Math.sqrt(1.0 - r2) * 1.05;
-        // Nose bridge bump
-        const noseBump = Math.exp(-((u * 4.8) ** 2 + ((v + 0.05) * 2.2) ** 2)) * 0.32;
-        // Brow ridge
-        const brow = Math.exp(-(((v - 0.36) * 5.5) ** 2)) * Math.exp(-((u * 1.3) ** 2)) * 0.14;
-        z += noseBump + brow;
-
-        const leftEye = Math.hypot((u + 0.35) * 1.3, (v - 0.18) * 2.1);
-        const rightEye = Math.hypot((u - 0.35) * 1.3, (v - 0.18) * 2.1);
-        const mouth = Math.hypot(u * 1.4, (v + 0.52) * 3.8);
-
-        let rgb = [235, 184, 152]; // Warm skin tone
-        let lum = Math.max(0.2, (u * 0.3 + v * 0.35 + z * 0.85) / 1.55);
-
-        if (leftEye < 0.22 || rightEye < 0.22) {
-          rgb = leftEye < 0.1 || rightEye < 0.1 ? [56, 232, 255] : [240, 248, 255];
-          lum = 0.96;
-        } else if (mouth < 0.34) {
-          rgb = [214, 108, 118]; // Natural lip rose
-          lum = 0.78;
-        } else if (v > 0.72) {
-          rgb = [96, 72, 130]; // Hairline crown
-          lum = 0.55;
-        }
-
-        const p = this.project3D(u * 1.15, v * 1.05, z, ax, ay, 5.0, scale, cols, rows);
-        plot(p.px, p.py, p.ooz, lum, rgb);
-      }
-    }
-  }
-
-  // 4. NEON CITY SKYLINE / BUILDINGS (Orbiting 3D skyscrapers + lit windows + red beacons)
+  // 2. NEON CITY SKYLINE / BUILDINGS (Dense 3D skyscrapers + lit windows + spires + ground grid)
   renderBuildings(plot, cols, rows, t) {
-    const scale = this.fitScale(cols, rows) * 1.5;
-    const ay = t * 0.45;
-    const ax = 0.32;
+    const scale = this.fitScale(cols, rows) * 1.45;
+    const ay = Math.sin(t * 0.45) * 0.55;
+    const ax = 0.24;
 
     const towers = [
-      { x: -1.6, z: -0.5, w: 0.42, h: 1.55, hue: [92, 124, 178] },
-      { x: -0.75, z: 0.4, w: 0.48, h: 2.25, hue: [110, 146, 204] },
-      { x: 0.15, z: -0.25, w: 0.52, h: 2.7, hue: [88, 132, 198] },
-      { x: 1.05, z: 0.35, w: 0.46, h: 1.95, hue: [104, 138, 192] },
-      { x: 1.7, z: -0.55, w: 0.38, h: 1.35, hue: [84, 112, 165] },
-      { x: -0.25, z: 1.0, w: 0.4, h: 1.45, hue: [98, 130, 185] }
+      { x: -1.85, z: -0.35, w: 0.34, h: 1.45, hue: [96, 138, 210] },
+      { x: -1.05, z: 0.25, w: 0.42, h: 2.15, hue: [114, 158, 226] },
+      { x: -0.15, z: -0.15, w: 0.48, h: 2.75, hue: [92, 142, 220] },
+      { x: 0.85, z: 0.22, w: 0.42, h: 2.0, hue: [110, 150, 218] },
+      { x: 1.72, z: -0.32, w: 0.34, h: 1.5, hue: [88, 126, 196] }
     ];
 
+    const yBase = -1.35;
+
+    // Luminous cyber city ground grid
+    for (let gx = -2.4; gx <= 2.4; gx += 0.16) {
+      for (let gz = -1.1; gz <= 1.1; gz += 0.22) {
+        const p = this.project3D(gx, yBase, gz, ax, ay, 5.4, scale, cols, rows);
+        plot(p.px, p.py, p.ooz, 0.38, [56, 188, 245]);
+      }
+    }
+
     for (const b of towers) {
-      const yMin = -1.25;
-      const yMax = yMin + b.h;
-      const step = 0.13;
-      for (let y = yMin; y <= yMax; y += step) {
-        const winRow = Math.floor((y - yMin) * 6) % 2 === 0;
+      const yTop = yBase + b.h;
+      const step = 0.068;
+
+      // Dense skyscraper walls (front, back, left, right)
+      for (let y = yBase; y <= yTop; y += step) {
+        const winRow = Math.floor((y - yBase) * 5.2) % 2 === 0;
+        const isRoofEdge = yTop - y < step * 1.2;
+
         for (let s = -b.w; s <= b.w; s += step) {
-          const winCol = Math.floor((s + b.w) * 7) % 2 === 0;
-          const isLit = winRow && winCol && Math.sin(b.x * 13 + y * 9 + s * 7) > -0.1;
-          const winColor = Math.sin(b.x * 7 + y * 5) > 0 ? [255, 206, 92] : [64, 228, 255];
+          const winCol = Math.floor((s + b.w) * 6.0) % 2 === 0;
+          const isCorner = Math.abs(Math.abs(s) - b.w) < step * 1.1;
+          const isLit = !isCorner && !isRoofEdge && winRow && winCol && Math.sin(b.x * 11 + y * 8 + s * 6) > -0.25;
+          const winColor = Math.sin(b.x * 5 + y * 4) > 0 ? [255, 214, 96] : [64, 232, 255];
+          const edgeColor = [176, 212, 255];
 
           const faces = [
             [b.x + s, y, b.z + b.w],
@@ -460,16 +485,23 @@ class Ascii3DEngine {
             [b.x - b.w, y, b.z + s]
           ];
           for (const [fx, fy, fz] of faces) {
-            const p = this.project3D(fx, fy, fz, ax, ay, 5.8, scale, cols, rows);
-            plot(p.px, p.py, p.ooz, isLit ? 0.95 : 0.48, isLit ? winColor : b.hue);
+            const p = this.project3D(fx, fy, fz, ax, ay, 5.4, scale, cols, rows);
+            const col = isRoofEdge || isCorner ? edgeColor : (isLit ? winColor : b.hue);
+            const lum = isLit ? 0.98 : (isRoofEdge || isCorner ? 0.85 : 0.45);
+            plot(p.px, p.py, p.ooz, lum, col);
           }
         }
       }
-      // Pulsing red rooftop beacon on tall towers
-      if (b.h > 1.9) {
-        const p = this.project3D(b.x, yMax + 0.18, b.z, ax, ay, 5.8, scale, cols, rows);
-        const blink = 0.55 + 0.45 * Math.sin(t * 5 + b.x * 3);
-        plot(p.px, p.py, p.ooz + 0.01, blink, [255, 72, 92]);
+
+      // Spire antenna + pulsing red beacon on taller towers
+      if (b.h > 1.8) {
+        for (let sy = yTop; sy <= yTop + 0.45; sy += 0.06) {
+          const p = this.project3D(b.x, sy, b.z, ax, ay, 5.4, scale, cols, rows);
+          plot(p.px, p.py, p.ooz + 0.004, 0.82, [200, 224, 255]);
+        }
+        const beacon = this.project3D(b.x, yTop + 0.48, b.z, ax, ay, 5.4, scale, cols, rows);
+        const blink = 0.6 + 0.4 * Math.sin(t * 5.5 + b.x * 3);
+        plot(beacon.px, beacon.py, beacon.ooz + 0.01, blink, [255, 64, 92]);
       }
     }
   }
