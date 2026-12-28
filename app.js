@@ -12,7 +12,7 @@
     activeFileFilter: "all",
     activeNoteId: null,
     previousNoteId: null,
-    editorMode: "split",
+    editorMode: "edit",
     canvasScale: 1.0,
     saveTimer: null,
     engine: null,
