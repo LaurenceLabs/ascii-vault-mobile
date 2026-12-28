@@ -1,0 +1,323 @@
+// On-Device Mobile Storage Engine (IndexedDB + localStorage)
+// Mirrors the ASCII Vault REST API surface so photos, videos, PDFs, notes,
+// folders, ink/sticky canvases, and user profiles work 100% offline on mobile & Vercel.
+
+(() => {
+  const DB_NAME = "ascii_vault_mobile_v1";
+  const DB_VERSION = 1;
+  const SESSION_KEY = "av_mobile_session_user_id";
+
+  let dbPromise = null;
+  const objectUrlCache = new Map();
+
+  function openDB() {
+    if (dbPromise) return dbPromise;
+    dbPromise = new Promise((resolve, reject) => {
+      const req = indexedDB.open(DB_NAME, DB_VERSION);
+      req.onupgradeneeded = () => {
+        const db = req.result;
+        if (!db.objectStoreNames.contains("users")) db.createObjectStore("users", { keyPath: "id" });
+        if (!db.objectStoreNames.contains("folders")) db.createObjectStore("folders", { keyPath: "id" });
+        if (!db.objectStoreNames.contains("notes")) db.createObjectStore("notes", { keyPath: "id" });
+        if (!db.objectStoreNames.contains("attachments")) db.createObjectStore("attachments", { keyPath: "id" });
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+    return dbPromise;
+  }
+
+  function idbGetAll(storeName) {
+    return openDB().then((db) => new Promise((resolve, reject) => {
+      const tx = db.transaction(storeName, "readonly");
+      const req = tx.objectStore(storeName).getAll();
+      req.onsuccess = () => resolve(req.result || []);
+      req.onerror = () => reject(req.error);
+    }));
+  }
+
+  function idbGet(storeName, key) {
+    return openDB().then((db) => new Promise((resolve, reject) => {
+      const tx = db.transaction(storeName, "readonly");
+      const req = tx.objectStore(storeName).get(key);
+      req.onsuccess = () => resolve(req.result || null);
+      req.onerror = () => reject(req.error);
+    }));
+  }
+
+  function idbPut(storeName, value) {
+    return openDB().then((db) => new Promise((resolve, reject) => {
+      const tx = db.transaction(storeName, "readwrite");
+      const req = tx.objectStore(storeName).put(value);
+      req.onsuccess = () => resolve(value);
+      req.onerror = () => reject(req.error);
+    }));
+  }
+
+  function idbDelete(storeName, key) {
+    return openDB().then((db) => new Promise((resolve, reject) => {
+      const tx = db.transaction(storeName, "readwrite");
+      const req = tx.objectStore(storeName).delete(key);
+      req.onsuccess = () => resolve(true);
+      req.onerror = () => reject(req.error);
+    }));
+  }
+
+  function uuid() {
+    if (crypto.randomUUID) return crypto.randomUUID().toLowerCase();
+    return `${Date.now().toString(16)}-${Math.random().toString(16).slice(2, 10)}`;
+  }
+
+  async function hashPin(pin) {
+    const data = new TextEncoder().encode(`ascii-vault-mobile::${pin}`);
+    const digest = await crypto.subtle.digest("SHA-256", data);
+    return Array.from(new Uint8Array(digest)).map((b) => b.toString(16).padStart(2, "0")).join("");
+  }
+
+  function classify(mimeType, filename) {
+    const m = (mimeType || "").toLowerCase();
+    const ext = (filename || "").split(".").pop().toLowerCase();
+    if (m.startsWith("image/") || ["png", "jpg", "jpeg", "gif", "webp", "svg", "heic", "avif"].includes(ext)) return "photo";
+    if (m.startsWith("video/") || ["mp4", "mov", "webm", "m4v", "mkv"].includes(ext)) return "video";
+    if (m === "application/pdf" || m.startsWith("text/") || ["pdf", "doc", "docx", "md", "txt", "csv", "json"].includes(ext)) return "document";
+    return "file";
+  }
+
+  function publicUser(u) {
+    return {
+      id: u.id,
+      name: u.name,
+      hasPin: Boolean(u.pinHash),
+      asciiTemplate: u.asciiTemplate || "butterfly",
+      asciiTheme: u.asciiTheme || "realistic",
+      asciiSpeed: u.asciiSpeed || 1.0,
+      asciiScale: u.asciiScale || 1.0,
+      createdAt: u.createdAt
+    };
+  }
+
+  async function currentUser() {
+    const uid = localStorage.getItem(SESSION_KEY);
+    if (!uid) return null;
+    return idbGet("users", uid);
+  }
+
+  async function getAttachmentBlobUrl(attId) {
+    if (objectUrlCache.has(attId)) return objectUrlCache.get(attId);
+    const rec = await idbGet("attachments", attId);
+    if (!rec || !rec.blob) return "";
+    const url = URL.createObjectURL(rec.blob);
+    objectUrlCache.set(attId, url);
+    return url;
+  }
+
+  async function localApi(path, options = {}) {
+    const method = (options.method || "GET").toUpperCase();
+    const urlObj = new URL(path, "http://local.app");
+    const pathname = urlObj.pathname;
+    const parts = pathname.split("/").filter(Boolean);
+    const bodyJson = typeof options.body === "string" ? JSON.parse(options.body) : null;
+
+    // Auth
+    if (pathname === "/api/auth/me" && method === "GET") {
+      const users = await idbGetAll("users");
+      const active = await currentUser();
+      return {
+        authenticated: Boolean(active),
+        user: active ? publicUser(active) : null,
+        existingProfiles: users.map((u) => u.name)
+      };
+    }
+
+    if (pathname === "/api/auth/login" && method === "POST") {
+      const name = (bodyJson?.name || "").trim();
+      const pin = (bodyJson?.pin || "").trim();
+      if (!name) throw new Error("Please enter your name.");
+
+      const users = await idbGetAll("users");
+      let user = users.find((u) => u.name.toLowerCase() === name.toLowerCase());
+      if (user) {
+        if (user.pinHash) {
+          if (!pin || (await hashPin(pin)) !== user.pinHash) {
+            throw new Error("Incorrect PIN for this profile.");
+          }
+        }
+      } else {
+        const now = new Date().toISOString();
+        user = {
+          id: uuid(),
+          name,
+          pinHash: pin ? await hashPin(pin) : null,
+          asciiTemplate: "butterfly",
+          asciiTheme: "realistic",
+          asciiSpeed: 1.0,
+          asciiScale: 1.0,
+          createdAt: now
+        };
+        await idbPut("users", user);
+        await idbPut("notes", {
+          id: uuid(),
+          userId: user.id,
+          folderId: null,
+          title: "Welcome to ASCII Vault Mobile",
+          content: `# Welcome, ${name}\n\nYour offline-ready **Obsidian & OneNote** mobile vault.\n\n- Tap **✧ Graph** to view your note constellation\n- Swipe or tap **☰ Vault** for your GitHub-style folder tree\n- Tap **✎ Tools** (or long-press the notepad) for Pen, Highlighter, Shapes, Color Coding & Sticky Notes\n- Tap **📎 Transfer** to attach photos, videos, PDFs, or any document from your phone\n\n#welcome #mobile`,
+          canvasJson: "{}",
+          createdAt: now,
+          updatedAt: now
+        });
+      }
+      localStorage.setItem(SESSION_KEY, user.id);
+      const updatedUsers = await idbGetAll("users");
+      return {
+        authenticated: true,
+        user: publicUser(user),
+        existingProfiles: updatedUsers.map((u) => u.name)
+      };
+    }
+
+    if (pathname === "/api/auth/logout" && method === "POST") {
+      localStorage.removeItem(SESSION_KEY);
+      return { ok: true };
+    }
+
+    const user = await currentUser();
+    if (!user) throw new Error("Authentication required");
+
+    // Settings
+    if (pathname === "/api/settings" && method === "PUT") {
+      if (bodyJson?.name && bodyJson.name.trim()) user.name = bodyJson.name.trim();
+      if (bodyJson?.pin && bodyJson.pin.trim()) user.pinHash = await hashPin(bodyJson.pin.trim());
+      if (bodyJson?.asciiTemplate) user.asciiTemplate = bodyJson.asciiTemplate;
+      if (bodyJson?.asciiTheme) user.asciiTheme = bodyJson.asciiTheme;
+      if (typeof bodyJson?.asciiSpeed === "number") user.asciiSpeed = bodyJson.asciiSpeed;
+      if (typeof bodyJson?.asciiScale === "number") user.asciiScale = bodyJson.asciiScale;
+      await idbPut("users", user);
+      return publicUser(user);
+    }
+
+    // Folders
+    if (pathname === "/api/folders" && method === "GET") {
+      const all = await idbGetAll("folders");
+      return all.filter((f) => f.userId === user.id).sort((a, b) => a.name.localeCompare(b.name));
+    }
+    if (pathname === "/api/folders" && method === "POST") {
+      const folder = {
+        id: uuid(),
+        userId: user.id,
+        name: (bodyJson?.name || "").trim(),
+        parentId: bodyJson?.parentId || null,
+        createdAt: new Date().toISOString()
+      };
+      if (!folder.name) throw new Error("Folder name cannot be empty.");
+      await idbPut("folders", folder);
+      return folder;
+    }
+    if (parts[0] === "api" && parts[1] === "folders" && parts[2] && method === "DELETE") {
+      await idbDelete("folders", parts[2]);
+      return { ok: true };
+    }
+
+    // Notes
+    if (pathname === "/api/notes" && method === "GET") {
+      const q = (urlObj.searchParams.get("q") || "").trim().toLowerCase();
+      let notes = (await idbGetAll("notes")).filter((n) => n.userId === user.id);
+      if (q) {
+        notes = notes.filter((n) => n.title.toLowerCase().includes(q) || n.content.toLowerCase().includes(q));
+      }
+      return notes.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+    }
+    if (pathname === "/api/notes" && method === "POST") {
+      const now = new Date().toISOString();
+      const note = {
+        id: uuid(),
+        userId: user.id,
+        folderId: bodyJson?.folderId || null,
+        title: (bodyJson?.title || "").trim() || "Untitled Note",
+        content: bodyJson?.content || "",
+        canvasJson: "{}",
+        createdAt: now,
+        updatedAt: now
+      };
+      await idbPut("notes", note);
+      return note;
+    }
+    if (parts[0] === "api" && parts[1] === "notes" && parts[2]) {
+      const id = parts[2];
+      if (method === "PUT") {
+        const existing = await idbGet("notes", id);
+        if (!existing || existing.userId !== user.id) throw new Error("Note not found");
+        const updated = {
+          ...existing,
+          title: (bodyJson?.title || "").trim() || existing.title,
+          content: bodyJson?.content !== undefined ? bodyJson.content : existing.content,
+          canvasJson: bodyJson?.canvasJson !== undefined ? bodyJson.canvasJson : existing.canvasJson,
+          folderId: bodyJson?.clearFolder ? null : (bodyJson?.folderId !== undefined ? bodyJson.folderId : existing.folderId),
+          updatedAt: new Date().toISOString()
+        };
+        await idbPut("notes", updated);
+        return updated;
+      }
+      if (method === "DELETE") {
+        await idbDelete("notes", id);
+        return { ok: true };
+      }
+    }
+
+    // Attachments (real binary Blobs stored in IndexedDB)
+    if (pathname === "/api/attachments" && method === "GET") {
+      const all = (await idbGetAll("attachments")).filter((a) => a.userId === user.id);
+      const mapped = await Promise.all(all.map(async (a) => {
+        const blobUrl = await getAttachmentBlobUrl(a.id);
+        return {
+          id: a.id,
+          userId: a.userId,
+          noteId: a.noteId,
+          originalName: a.originalName,
+          storedName: a.originalName,
+          mimeType: a.mimeType,
+          category: a.category,
+          sizeBytes: a.sizeBytes,
+          createdAt: a.createdAt,
+          blobUrl
+        };
+      }));
+      return mapped.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    }
+    if (pathname === "/api/attachments" && method === "POST") {
+      const file = options.body;
+      const rawName = decodeURIComponent(options.headers?.["X-File-Name"] || file.name || "file.bin");
+      const mimeType = options.headers?.["Content-Type"] || file.type || "application/octet-stream";
+      const id = uuid();
+      const rec = {
+        id,
+        userId: user.id,
+        noteId: urlObj.searchParams.get("noteId") || null,
+        originalName: rawName,
+        mimeType,
+        category: classify(mimeType, rawName),
+        sizeBytes: file.size || 0,
+        createdAt: new Date().toISOString(),
+        blob: file
+      };
+      await idbPut("attachments", rec);
+      const blobUrl = await getAttachmentBlobUrl(id);
+      return { ...rec, blob: undefined, blobUrl };
+    }
+    if (parts[0] === "api" && parts[1] === "attachments" && parts[2] && method === "DELETE") {
+      const id = parts[2];
+      if (objectUrlCache.has(id)) {
+        URL.revokeObjectURL(objectUrlCache.get(id));
+        objectUrlCache.delete(id);
+      }
+      await idbDelete("attachments", id);
+      return { ok: true };
+    }
+
+    throw new Error(`Unsupported route: ${method} ${pathname}`);
+  }
+
+  window.MobileVaultDB = {
+    api: localApi,
+    getAttachmentBlobUrl
+  };
+})();

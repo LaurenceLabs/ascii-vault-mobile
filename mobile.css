@@ -1,0 +1,102 @@
+/* Mobile-First PWA Enhancements for iOS & Android */
+
+html, body {
+  overscroll-behavior-y: none;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+.app-shell {
+  padding-top: max(12px, env(safe-area-inset-top));
+  padding-bottom: calc(74px + env(safe-area-inset-bottom));
+}
+
+.bottom-nav {
+  bottom: calc(14px + env(safe-area-inset-bottom));
+}
+
+/* Mobile Touch Tools Pill */
+.mobile-tools-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+@media (max-width: 760px) {
+  .app-shell {
+    padding: max(10px, env(safe-area-inset-top)) 10px calc(72px + env(safe-area-inset-bottom));
+  }
+
+  .onenote-topbar {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 10px 12px;
+  }
+
+  .onenote-bar-left,
+  .onenote-bar-right {
+    width: 100%;
+    overflow-x: auto;
+    flex-wrap: nowrap;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: 2px;
+  }
+
+  .onenote-bar-center {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .plus-pill-btn {
+    padding: 8px 18px;
+    font-size: 13.5px;
+  }
+
+  .zoom-control input[type="range"] {
+    width: 68px;
+  }
+
+  .onenote-canvas-viewport {
+    padding: 16px 16px 48px;
+  }
+
+  .onenote-title-input {
+    font-size: 24px;
+  }
+
+  .onenote-markdown-input,
+  .onenote-markdown-preview {
+    font-size: 15.5px;
+  }
+
+  .left-drawer {
+    width: min(86vw, 320px);
+  }
+
+  /* Bottom-sheet style Accessories Menu on mobile */
+  .context-menu {
+    left: 12px !important;
+    right: 12px !important;
+    top: auto !important;
+    bottom: calc(74px + env(safe-area-inset-bottom)) !important;
+    width: auto !important;
+    max-width: none;
+  }
+
+  .template-grid {
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  }
+
+  .floating-save-btn {
+    bottom: calc(74px + env(safe-area-inset-bottom));
+    right: 14px;
+  }
+
+  .tutorial-guide-card {
+    bottom: calc(76px + env(safe-area-inset-bottom));
+    right: 12px;
+    left: 12px;
+    width: auto;
+  }
+}

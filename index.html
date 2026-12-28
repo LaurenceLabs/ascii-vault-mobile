@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="theme-color" content="#0d0e13" />
+  <title>ASCII Vault Mobile</title>
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+  <link rel="stylesheet" href="/styles.css" />
+  <link rel="stylesheet" href="/mobile.css" />
+</head>
+<body data-theme="realistic">
+  <div class="app-shell">
+    <!-- Main Workspace Viewport -->
+    <main class="workspace">
+      <!-- TAB 1: HOME (3D ASCII Animation + Bottom-Center Pulsing Welcome) -->
+      <section id="tab-home" class="tab-panel active" role="tabpanel">
+        <div class="ascii-stage" id="ascii-stage">
+          <canvas id="ascii-canvas" aria-label="3D ASCII Generated Animation"></canvas>
+
+          <div class="welcome-overlay">
+            <button id="welcome-roll-btn" class="welcome-roll-btn" type="button" title="Start taking notes now">
+              <span class="welcome-roll-track">
+                <span id="welcome-pulse-text" class="welcome-roll-item">welcome guest</span>
+                <span class="welcome-roll-item welcome-roll-cta">start taking notes now →</span>
+              </span>
+            </button>
+            <button id="home-signin-cta" class="signin-cta hidden">Enter your name to sign in</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: NOTES (Borderless OneNote-style Open Space + Scaling + Centered + Add Note) -->
+      <section id="tab-notes" class="tab-panel" role="tabpanel">
+        <div class="onenote-workspace" id="obsidian-dropzone">
+          <!-- Floating Minimal Top Bar with Centered + Add Note & Canvas Scale Controls -->
+          <div class="onenote-topbar">
+            <div class="onenote-bar-left">
+              <button id="toggle-vault-drawer" class="ghost-btn" title="Toggle Vault Sidebar">☰ Vault</button>
+              <select id="note-folder-select" class="folder-select borderless-select" title="Assign Folder">
+                <option value="">All Notes</option>
+              </select>
+              <span id="save-status-text" class="onenote-status">Saved to SQLite</span>
+              <span id="note-word-stats" class="onenote-status stats-pill">0 words</span>
+              <span id="active-tool-pill" class="active-tool-pill hidden" title="Right-click notepad to switch tools"></span>
+            </div>
+
+            <div class="onenote-bar-center">
+              <button id="centered-add-note-btn" class="plus-pill-btn" title="Add New Note" aria-label="Add Note">
+                <span class="plus-pill-glyph">+</span>
+                <span>Add Note</span>
+              </button>
+            </div>
+
+            <div class="onenote-bar-right">
+              <div class="zoom-control" title="Scale notepad between expansive and closer views">
+                <button id="canvas-zoom-out" class="zoom-step-btn" title="More Expansive">−</button>
+                <input id="canvas-zoom-slider" type="range" min="0.55" max="1.75" step="0.05" value="1.0" aria-label="Notepad Scale" />
+                <button id="canvas-zoom-in" class="zoom-step-btn" title="Closer View">+</button>
+                <span id="canvas-zoom-label" class="zoom-label">100%</span>
+              </div>
+
+              <div class="mode-switch">
+                <button class="mode-btn" data-mode="edit">Write</button>
+                <button class="mode-btn active" data-mode="split">Split</button>
+                <button class="mode-btn" data-mode="preview">Read</button>
+              </div>
+
+              <button id="mobile-tools-btn" class="secondary-btn mobile-tools-btn" title="Notepad Accessories (Pen, Highlighter, Shapes, Sticky Notes)">✎ Tools</button>
+              <button id="toggle-graph-btn" class="secondary-btn" title="Constellation Note Graph">✧ Graph</button>
+              <button id="editor-attach-btn" class="secondary-btn" title="Transfer photo, video, file, or document">
+                📎 Transfer
+              </button>
+              <button id="export-note-btn" class="ghost-btn" title="Export Note as Markdown (.md)">↓ .md</button>
+              <button id="toggle-inspector-drawer" class="ghost-btn" title="Toggle Backlinks &amp; Outline">⊞</button>
+              <button id="delete-note-btn" class="danger-btn" title="Delete Note">✕</button>
+            </div>
+          </div>
+
+          <!-- Ambient Semi-Transparent Theme Backdrop Behind Notes -->
+          <div class="notepad-theme-backdrop" aria-hidden="true"></div>
+
+          <!-- Open Borderless OneNote-style Notepad Canvas (Right-click for Accessories) -->
+          <div id="onenote-canvas-viewport" class="onenote-canvas-viewport">
+            <div id="note-editor-view" class="onenote-sheet">
+              <div class="onenote-title-row">
+                <span id="note-color-badge" class="note-color-badge hidden" title="Note Color Code"></span>
+                <input id="note-title-input" class="onenote-title-input" type="text" placeholder="Untitled Note..." />
+              </div>
+              <div id="editor-panes" class="onenote-panes mode-split">
+                <textarea id="note-content-input" class="onenote-markdown-input" placeholder="Start writing anywhere in this open notepad...&#10;&#10;• Right-click anywhere on the notepad for Pen, Highlighter, Shapes, Color Coding &amp; Sticky Notes&#10;• Drop photos, videos, PDFs, or any file directly onto the canvas&#10;• Link notes with [[Wiki Links]] or organize with #tags"></textarea>
+                <div id="note-preview-pane" class="onenote-markdown-preview"></div>
+              </div>
+              <!-- Ink, Highlighter & Shape Overlay Canvas -->
+              <canvas id="notepad-ink-canvas" class="notepad-ink-canvas"></canvas>
+              <!-- Draggable Sticky Notes Layer -->
+              <div id="sticky-notes-layer" class="sticky-notes-layer"></div>
+            </div>
+          </div>
+
+          <!-- Obsidian-Style Constellation Knowledge Graph Overlay -->
+          <div id="constellation-view" class="constellation-view hidden">
+            <canvas id="constellation-canvas" aria-label="Note Constellation Graph"></canvas>
+            <div class="constellation-hud">
+              <span id="constellation-stats" class="constellation-badge">0 stars · 0 links</span>
+              <button id="constellation-add-star" class="primary-btn">＋ New Star</button>
+              <button id="close-constellation-btn" class="ghost-btn">Back to Notepad</button>
+            </div>
+            <div class="constellation-legend">
+              <span>Solid line: [[Wiki Link]]</span>
+              <span>Dashed line: Shared #tag / Folder</span>
+              <span>Click any star to open note</span>
+            </div>
+          </div>
+
+          <!-- Right-Click Notepad Accessories Context Menu -->
+          <div id="notepad-context-menu" class="context-menu hidden" role="menu" aria-label="Notepad Accessories">
+            <div class="ctx-section-label">Tools</div>
+            <div class="ctx-grid">
+              <button class="acc-btn active" data-tool="type">✎ Type</button>
+              <button class="acc-btn" data-tool="pen">🖊 Pen</button>
+              <button class="acc-btn" data-tool="highlighter">🖍 Highlighter</button>
+              <button class="acc-btn" data-tool="eraser">⌫ Eraser</button>
+              <button class="acc-btn" data-tool="rect">▭ Rect</button>
+              <button class="acc-btn" data-tool="circle">◯ Circle</button>
+              <button class="acc-btn" data-tool="arrow">↗ Arrow</button>
+              <button class="acc-btn" data-tool="line">╱ Line</button>
+            </div>
+
+            <div class="ctx-divider"></div>
+
+            <div class="ctx-section-label">Color Coding &amp; Tip</div>
+            <div class="ctx-row">
+              <div class="acc-group">
+                <button class="color-dot active" data-color="#9b87f5" data-tag="violet" style="--swatch:#9b87f5" title="Violet"></button>
+                <button class="color-dot" data-color="#3ddc97" data-tag="emerald" style="--swatch:#3ddc97" title="Emerald"></button>
+                <button class="color-dot" data-color="#f6b93b" data-tag="amber" style="--swatch:#f6b93b" title="Amber"></button>
+                <button class="color-dot" data-color="#38d9f5" data-tag="cyan" style="--swatch:#38d9f5" title="Cyan"></button>
+                <button class="color-dot" data-color="#ff5e7e" data-tag="rose" style="--swatch:#ff5e7e" title="Rose"></button>
+                <button class="color-dot" data-color="#eceef6" data-tag="white" style="--swatch:#eceef6" title="White"></button>
+              </div>
+              <div class="acc-group">
+                <button class="size-dot" data-stroke="2" title="Fine">S</button>
+                <button class="size-dot active" data-stroke="4" title="Medium">M</button>
+                <button class="size-dot" data-stroke="8" title="Bold">L</button>
+              </div>
+            </div>
+
+            <div class="ctx-divider"></div>
+
+            <div class="ctx-actions">
+              <button id="add-sticky-btn" class="acc-btn sticky-trigger">🗒 + Sticky Note Here</button>
+              <button id="apply-note-color-btn" class="acc-btn">🏷 Color Code Note</button>
+              <div class="ctx-row">
+                <button id="ink-undo-btn" class="acc-btn compact" style="flex:1">↩ Undo</button>
+                <button id="ink-clear-btn" class="acc-btn compact" style="flex:1">Clear Ink</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Slide-over Left Drawer: Hover-Triggered Vault Explorer with GitHub-style Tree -->
+          <div id="vault-hover-edge" class="vault-hover-edge" aria-hidden="true"></div>
+          <aside id="vault-drawer" class="vault-drawer left-drawer">
+            <div class="sidebar-header">
+              <span class="sidebar-title">Vault Explorer</span>
+              <div class="sidebar-actions">
+                <button id="sidebar-new-note" class="icon-btn" title="New Note in Root">＋</button>
+                <button id="sidebar-new-folder" class="icon-btn" title="New Folder in Root">📁</button>
+                <button id="sidebar-upload-btn" class="icon-btn" title="Transfer Photos, Videos, Files &amp; Docs">⬆</button>
+                <button id="close-vault-drawer" class="icon-btn" title="Close">✕</button>
+              </div>
+            </div>
+
+            <div class="sidebar-search">
+              <input id="note-search-input" type="search" placeholder="Go to file or note..." autocomplete="off" />
+            </div>
+
+            <div class="sidebar-section flex-grow">
+              <div class="section-label">
+                <span>Repository Tree</span>
+                <span id="note-count-badge" class="count-pill">0</span>
+              </div>
+              <div id="gh-repo-tree" class="gh-tree" role="tree" aria-label="Vault Folders and Notes"></div>
+            </div>
+
+            <div class="sidebar-section">
+              <div class="section-label">
+                <span>Transferred Files</span>
+                <span id="file-count-badge" class="count-pill">0</span>
+              </div>
+              <div class="file-filter-row">
+                <button class="filter-chip active" data-filter="all">All</button>
+                <button class="filter-chip" data-filter="photo">Photos</button>
+                <button class="filter-chip" data-filter="video">Videos</button>
+                <button class="filter-chip" data-filter="document">Docs</button>
+                <button class="filter-chip" data-filter="file">Files</button>
+              </div>
+              <ul id="vault-file-list" class="tree-list compact"></ul>
+            </div>
+          </aside>
+
+          <!-- Slide-over Right Drawer: Backlinks, Outline & Attached Media -->
+          <aside id="inspector-drawer" class="vault-drawer right-drawer hidden">
+            <div class="sidebar-header">
+              <span class="sidebar-title">Note Inspector</span>
+              <button id="close-inspector-drawer" class="icon-btn" title="Close">✕</button>
+            </div>
+
+            <div class="inspector-card">
+              <div class="section-label">Backlinks</div>
+              <ul id="backlinks-list" class="inspector-list">
+                <li class="empty-hint">No linked mentions yet.</li>
+              </ul>
+            </div>
+
+            <div class="inspector-card">
+              <div class="section-label">Outline</div>
+              <ul id="outline-list" class="inspector-list">
+                <li class="empty-hint">Add # headings to see an outline.</li>
+              </ul>
+            </div>
+
+            <div class="inspector-card flex-grow">
+              <div class="section-label">Attached Media</div>
+              <ul id="note-attachments-list" class="inspector-list">
+                <li class="empty-hint">No files attached to this note.</li>
+              </ul>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <!-- TAB 3: SETTINGS (3D ASCII Templates, Themes, Profile & Auth) -->
+      <section id="tab-settings" class="tab-panel" role="tabpanel">
+        <div class="settings-container">
+          <div class="settings-card">
+            <div class="settings-card-header">
+              <h2>3D ASCII Animation Templates</h2>
+              <p>Choose which procedural 3D ASCII animation plays on your Home screen. Changes apply instantly and save to SQLite.</p>
+            </div>
+            <div id="template-grid" class="template-grid"></div>
+          </div>
+
+          <div class="settings-two-col">
+            <div class="settings-card">
+              <div class="settings-card-header">
+                <h3>Appearance &amp; Motion</h3>
+                <p>Customize the ASCII phosphor color palette and rotation speed.</p>
+              </div>
+
+              <div class="form-group">
+                <label>Color Mode &amp; Retro 90s Themes</label>
+                <div id="theme-picker" class="theme-picker">
+                  <button class="theme-swatch active" data-theme-choice="realistic">Realistic Color</button>
+                  <button class="theme-swatch" data-theme-choice="cyberpunk90s">🌆 90s Cyberpunk</button>
+                  <button class="theme-swatch" data-theme-choice="fruity90s">🍊 90s Fruity</button>
+                  <button class="theme-swatch" data-theme-choice="win95">🖥 Windows 95</button>
+                  <button class="theme-swatch" data-theme-choice="violet">Violet</button>
+                  <button class="theme-swatch" data-theme-choice="emerald">Emerald</button>
+                  <button class="theme-swatch" data-theme-choice="amber">Amber</button>
+                  <button class="theme-swatch" data-theme-choice="cyan">Cyan</button>
+                  <button class="theme-swatch" data-theme-choice="crimson">Crimson</button>
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label for="speed-slider">Animation Speed: <span id="speed-value">1.0x</span></label>
+                <input id="speed-slider" type="range" min="0.3" max="2.5" step="0.1" value="1.0" />
+              </div>
+
+              <div class="form-group">
+                <label for="size-slider">Animation Size: <span id="size-value">1.00x</span></label>
+                <div class="slider-hints">
+                  <span>Smaller</span>
+                  <span>Default</span>
+                  <span>Larger</span>
+                </div>
+                <input id="size-slider" type="range" min="0.4" max="2.0" step="0.05" value="1.0" />
+              </div>
+            </div>
+
+            <div class="settings-card">
+              <div class="settings-card-header">
+                <h3>User Profile &amp; Login</h3>
+                <p>Your name is displayed at the bottom center of the 3D ASCII welcome screen whenever you log in.</p>
+              </div>
+
+              <form id="profile-settings-form" class="profile-form">
+                <div class="form-group">
+                  <label for="settings-name-input">Display Name</label>
+                  <input id="settings-name-input" type="text" placeholder="Your name" required />
+                </div>
+
+                <div class="form-group">
+                  <label for="settings-pin-input">Update PIN / Passcode (optional)</label>
+                  <input id="settings-pin-input" type="password" placeholder="Leave blank to keep current" />
+                </div>
+
+                <div class="form-actions">
+                  <button type="submit" class="primary-btn">Save Profile</button>
+                  <button type="button" id="replay-tutorial-btn" class="secondary-btn">? Replay Tutorial</button>
+                  <button type="button" id="logout-btn" class="danger-btn">Sign Out</button>
+                </div>
+              </form>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Sticky Bottom Separate Floating Symbol Tabs (Reveal Name on Hover) -->
+    <nav class="bottom-nav" role="tablist" aria-label="Main Tabs">
+      <button class="tab-btn active" data-tab="home" role="tab" aria-selected="true" aria-label="Home">
+        <span class="tab-icon">✦</span>
+        <span class="tab-label">Home</span>
+      </button>
+      <button class="tab-btn" data-tab="notes" role="tab" aria-selected="false" aria-label="Notes">
+        <span class="tab-icon">❖</span>
+        <span class="tab-label">Notes</span>
+      </button>
+      <button class="tab-btn" data-tab="settings" role="tab" aria-selected="false" aria-label="Settings">
+        <span class="tab-icon">⚙</span>
+        <span class="tab-label">Settings</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Hidden Universal File Input (accepts photos, videos, documents, and any file) -->
+  <input id="universal-file-input" type="file" multiple class="hidden" />
+
+  <!-- Lightweight Local Sign-In Modal -->
+  <div id="auth-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="auth-modal-title">
+    <div class="modal-card">
+      <div class="modal-glyph">◈</div>
+      <h2 id="auth-modal-title">Welcome to ASCII Vault</h2>
+      <p class="modal-subtitle">
+        Enter your name to personalize your 3D ASCII welcome screen and unlock your local SQLite vault.
+      </p>
+
+      <div id="existing-profiles-wrap" class="existing-profiles hidden">
+        <span class="existing-label">Saved profiles:</span>
+        <div id="existing-profiles-list" class="profile-chips"></div>
+      </div>
+
+      <form id="auth-form" class="auth-form">
+        <div class="form-group">
+          <label for="auth-name-input">Your Name</label>
+          <input id="auth-name-input" type="text" placeholder="e.g. Alex" required autocomplete="username" />
+        </div>
+        <div class="form-group">
+          <label for="auth-pin-input">PIN / Passcode <span class="muted">(optional)</span></label>
+          <input id="auth-pin-input" type="password" placeholder="Optional local passcode" autocomplete="current-password" />
+        </div>
+        <div id="auth-error" class="form-error hidden"></div>
+        <button type="submit" class="primary-btn full-width">Enter Vault</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Delete Note Confirmation Dialog -->
+  <div id="delete-note-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="delete-note-title">
+    <div class="modal-card delete-confirm-card">
+      <h3 id="delete-note-title">Are you sure you want to delete this note?</h3>
+      <p id="delete-note-subtitle" class="modal-subtitle">This note will be permanently removed from your SQLite vault.</p>
+      <label class="dont-ask-row">
+        <input type="checkbox" id="delete-dont-ask-checkbox" />
+        <span>Do not ask me again</span>
+      </label>
+      <div class="resume-prompt-actions">
+        <button type="button" id="cancel-delete-note-btn" class="ghost-btn">Cancel</button>
+        <button type="button" id="confirm-delete-note-btn" class="danger-btn">Delete Note</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Media Preview Modal (for Vault File clicks) -->
+  <div id="media-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card media-modal-card">
+      <div class="media-modal-header">
+        <h3 id="media-modal-title">File Preview</h3>
+        <div class="media-modal-actions">
+          <a id="media-download-link" class="secondary-btn" download>Download</a>
+          <button id="media-insert-btn" class="primary-btn hidden">Embed in Note</button>
+          <button id="media-close-btn" class="ghost-btn">✕</button>
+        </div>
+      </div>
+      <div id="media-modal-body" class="media-modal-body"></div>
+    </div>
+  </div>
+
+  <!-- First-Time Tutorial Offer Notification Bar (shown on Graph entry) -->
+  <div id="tutorial-offer-bar" class="tutorial-offer-bar hidden" role="dialog" aria-live="polite">
+    <div class="tutorial-offer-copy">
+      <strong>✦ New to ASCII Vault?</strong>
+      <span>Would you like a full tab-by-tab tutorial, or would you prefer to figure the app out yourself?</span>
+    </div>
+    <div class="tutorial-offer-actions">
+      <button type="button" id="start-tutorial-btn" class="primary-btn">Start Full Tutorial</button>
+      <button type="button" id="skip-tutorial-offer-btn" class="ghost-btn">I'll Figure It Out</button>
+    </div>
+  </div>
+
+  <!-- Interactive Tab-by-Tab Guided Tutorial Card -->
+  <div id="tutorial-guide-card" class="tutorial-guide-card hidden" role="dialog" aria-modal="false" aria-labelledby="tutorial-step-title">
+    <div class="tutorial-guide-top">
+      <span id="tutorial-step-badge" class="tutorial-step-badge">Step 1 of 6 · Home</span>
+      <button type="button" id="tutorial-close-btn" class="icon-btn" title="Exit Tutorial">✕</button>
+    </div>
+    <h3 id="tutorial-step-title" class="tutorial-step-title">Welcome to ASCII Vault</h3>
+    <p id="tutorial-step-body" class="tutorial-step-body"></p>
+    <div id="tutorial-step-dots" class="tutorial-step-dots"></div>
+    <div class="tutorial-guide-footer">
+      <button type="button" id="tutorial-prev-btn" class="ghost-btn">← Back</button>
+      <button type="button" id="tutorial-next-btn" class="primary-btn">Next →</button>
+    </div>
+  </div>
+
+  <!-- Resume Previous Note Notification Box -->
+  <div id="resume-note-prompt" class="resume-prompt hidden" role="dialog" aria-live="polite">
+    <div class="resume-prompt-text">
+      <strong>Previous Tab Detected</strong>
+      <p id="resume-prompt-msg">You have a previous tab open. Would you like to continue notes from there?</p>
+    </div>
+    <div class="resume-prompt-actions">
+      <button type="button" id="resume-continue-btn" class="primary-btn">Continue</button>
+      <button type="button" id="resume-dismiss-btn" class="ghost-btn">Pick Another</button>
+    </div>
+  </div>
+
+  <!-- Floating Sticky Save Changes Button (matches Toast format) -->
+  <button type="button" id="save-appearance-btn" class="floating-save-btn hidden" aria-live="polite">
+    <span class="floating-save-dot"></span>
+    <span id="floating-save-label">Save Changes</span>
+  </button>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="/db.js"></script>
+  <script src="/ascii3d.js"></script>
+  <script src="/graph.js"></script>
+  <script src="/app.js"></script>
+  <script>
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(() => {}));
+    }
+  </script>
+</body>
+</html>
