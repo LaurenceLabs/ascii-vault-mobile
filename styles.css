@@ -873,6 +873,137 @@ body[data-theme="win95"] .notepad-theme-backdrop {
   cursor: cell;
 }
 
+/* Resizable & Alignable On-Canvas Images Layer */
+.note-images-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 7;
+}
+
+.canvas-image-card {
+  position: absolute;
+  pointer-events: auto;
+  border-radius: 14px;
+  background: rgba(16, 18, 26, 0.72);
+  border: 1px solid var(--border-subtle);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.42);
+  overflow: visible;
+  user-select: none;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.canvas-image-card:hover,
+.canvas-image-card.dragging {
+  border-color: var(--accent);
+  box-shadow: 0 18px 46px rgba(0, 0, 0, 0.55), 0 0 18px var(--accent-glow);
+}
+
+.canvas-image-toolbar {
+  position: absolute;
+  top: -38px;
+  left: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 5px 8px;
+  border-radius: 10px;
+  background: rgba(18, 20, 30, 0.94);
+  backdrop-filter: blur(12px);
+  border: 1px solid var(--border-strong);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.16s ease;
+  z-index: 12;
+  cursor: grab;
+}
+
+.canvas-image-card:hover .canvas-image-toolbar,
+.canvas-image-card:focus-within .canvas-image-toolbar,
+.canvas-image-card.dragging .canvas-image-toolbar {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.canvas-image-toolbar:active {
+  cursor: grabbing;
+}
+
+.img-tool-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.img-tool-btn {
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-elevated);
+  color: var(--text-secondary);
+  border-radius: 6px;
+  padding: 2px 7px;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.img-tool-btn:hover,
+.img-tool-btn.active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.img-tool-btn.danger:hover {
+  border-color: var(--danger);
+  background: rgba(240, 106, 106, 0.18);
+  color: var(--danger);
+}
+
+.img-size-readout {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: var(--text-muted);
+  padding: 0 4px;
+}
+
+.canvas-image-el {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 13px;
+  cursor: grab;
+  -webkit-user-drag: none;
+}
+
+.canvas-image-el:active {
+  cursor: grabbing;
+}
+
+.canvas-image-resize {
+  position: absolute;
+  right: -6px;
+  bottom: -6px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--accent);
+  border: 2px solid #0d0e13;
+  cursor: nwse-resize;
+  box-shadow: 0 0 10px var(--accent-glow);
+  opacity: 0;
+  transition: opacity 0.16s ease, transform 0.14s ease;
+}
+
+.canvas-image-card:hover .canvas-image-resize,
+.canvas-image-card.dragging .canvas-image-resize {
+  opacity: 1;
+}
+
+.canvas-image-resize:hover {
+  transform: scale(1.18);
+}
+
 /* Draggable Sticky Notes Layer */
 .sticky-notes-layer {
   position: absolute;

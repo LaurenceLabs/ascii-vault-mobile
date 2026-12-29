@@ -25,7 +25,7 @@
     activeColorTag: "violet",
     activeStrokeSize: 4,
     lastContextCanvasPos: { x: 140, y: 120 },
-    canvasData: { strokes: [], shapes: [], stickies: [], colorTag: "" },
+    canvasData: { strokes: [], shapes: [], stickies: [], images: [], colorTag: "" },
     draftAppearance: {
       asciiTemplate: "butterfly",
       asciiTheme: "realistic",
@@ -94,6 +94,7 @@
     noteContentInput: document.getElementById("note-content-input"),
     notePreviewPane: document.getElementById("note-preview-pane"),
     inkCanvas: document.getElementById("notepad-ink-canvas"),
+    noteImagesLayer: document.getElementById("note-images-layer"),
     stickyNotesLayer: document.getElementById("sticky-notes-layer"),
     contextMenu: document.getElementById("notepad-context-menu"),
     activeToolPill: document.getElementById("active-tool-pill"),
@@ -972,10 +973,11 @@
         strokes: Array.isArray(parsed.strokes) ? parsed.strokes : [],
         shapes: Array.isArray(parsed.shapes) ? parsed.shapes : [],
         stickies: Array.isArray(parsed.stickies) ? parsed.stickies : [],
+        images: Array.isArray(parsed.images) ? parsed.images : [],
         colorTag: typeof parsed.colorTag === "string" ? parsed.colorTag : ""
       };
     } catch {
-      return { strokes: [], shapes: [], stickies: [], colorTag: "" };
+      return { strokes: [], shapes: [], stickies: [], images: [], colorTag: "" };
     }
   }
 
@@ -1080,6 +1082,144 @@
     if (previewShape) {
       drawShapeOnCtx(ctx, previewShape);
     }
+  }
+
+  function computeAlignedImageX(imgItem) {
+    const sheetW = Math.max(el.noteEditorView ? el.noteEditorView.clientWidth : 800, 360);
+    const w = imgItem.width || 320;
+    if (imgItem.align === "left") return 16;
+    if (imgItem.align === "center") return Math.max(16, Math.round((sheetW - w) / 2));
+    if (imgItem.align === "right") return Math.max(16, Math.round(sheetW - w - 16));
+    return imgItem.x || 40;
+  }
+
+  function renderCanvasImages() {
+    if (!el.noteImagesLayer) return;
+    el.noteImagesLayer.innerHTML = "";
+    (state.canvasData.images || []).forEach((item) => {
+      const card = document.createElement("div");
+      card.className = "canvas-image-card";
+      const w = Math.max(120, Math.min(920, item.width || 340));
+      const x = computeAlignedImageX(item);
+      const y = Math.max(56, item.y || 140);
+      card.style.width = `${w}px`;
+      card.style.left = `${x}px`;
+      card.style.top = `${y}px`;
+
+      const srcUrl = typeof attachmentFileUrl === "function"
+        ? attachmentFileUrl(item.attachmentId)
+        : `/api/attachments/${item.attachmentId}/file`;
+
+      card.innerHTML = `
+        <div class="canvas-image-toolbar">
+          <div class="img-tool-group">
+            <button type="button" class="img-tool-btn ${item.align === "left" ? "active" : ""}" data-align="left" title="Align Left">⇤ Left</button>
+            <button type="button" class="img-tool-btn ${item.align === "center" ? "active" : ""}" data-align="center" title="Align Center">◫ Center</button>
+            <button type="button" class="img-tool-btn ${item.align === "right" ? "active" : ""}" data-align="right" title="Align Right">Right ⇥</button>
+          </div>
+          <div class="img-tool-group">
+            <button type="button" class="img-tool-btn" data-resize="-60" title="Shrink">−</button>
+            <span class="img-size-readout">${Math.round(w)}px</span>
+            <button type="button" class="img-tool-btn" data-resize="60" title="Enlarge">+</button>
+            <button type="button" class="img-tool-btn danger" data-remove="1" title="Remove Image">✕</button>
+          </div>
+        </div>
+        <img class="canvas-image-el" src="${srcUrl}" alt="${escapeHtml(item.name || "Image")}" draggable="false" />
+        <div class="canvas-image-resize" title="Drag to resize"></div>
+      `;
+
+      card.querySelectorAll("[data-align]").forEach((btn) => {
+        btn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          item.align = btn.dataset.align;
+          item.x = computeAlignedImageX(item);
+          renderCanvasImages();
+          scheduleSave();
+        });
+      });
+
+      card.querySelectorAll("[data-resize]").forEach((btn) => {
+        btn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          item.width = Math.max(120, Math.min(920, (item.width || 340) + Number(btn.dataset.resize)));
+          if (item.align && item.align !== "free") {
+            item.x = computeAlignedImageX(item);
+          }
+          renderCanvasImages();
+          scheduleSave();
+        });
+      });
+
+      card.querySelector("[data-remove]").addEventListener("click", (e) => {
+        e.stopPropagation();
+        state.canvasData.images = state.canvasData.images.filter((im) => im.id !== item.id);
+        renderCanvasImages();
+        scheduleSave();
+        showToast("Image removed from notepad");
+      });
+
+      const startDrag = (e) => {
+        if (e.target.closest("button") || e.target.closest(".canvas-image-resize")) return;
+        e.preventDefault();
+        card.classList.add("dragging");
+        const startX = e.clientX;
+        const startY = e.clientY;
+        const origX = computeAlignedImageX(item);
+        const origY = item.y || 140;
+
+        const onMove = (ev) => {
+          const dx = (ev.clientX - startX) / state.canvasScale;
+          const dy = (ev.clientY - startY) / state.canvasScale;
+          item.align = "free";
+          item.x = Math.max(8, Math.round(origX + dx));
+          item.y = Math.max(56, Math.round(origY + dy));
+          card.style.left = `${item.x}px`;
+          card.style.top = `${item.y}px`;
+        };
+        const onUp = () => {
+          card.classList.remove("dragging");
+          window.removeEventListener("pointermove", onMove);
+          window.removeEventListener("pointerup", onUp);
+          renderCanvasImages();
+          scheduleSave();
+        };
+        window.addEventListener("pointermove", onMove);
+        window.addEventListener("pointerup", onUp);
+      };
+
+      card.querySelector(".canvas-image-toolbar").addEventListener("pointerdown", startDrag);
+      card.querySelector(".canvas-image-el").addEventListener("pointerdown", startDrag);
+
+      const resizeHandle = card.querySelector(".canvas-image-resize");
+      resizeHandle.addEventListener("pointerdown", (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        card.classList.add("dragging");
+        const startX = e.clientX;
+        const origW = item.width || 340;
+        const readout = card.querySelector(".img-size-readout");
+
+        const onMove = (ev) => {
+          const dx = (ev.clientX - startX) / state.canvasScale;
+          item.width = Math.max(120, Math.min(920, Math.round(origW + dx)));
+          card.style.width = `${item.width}px`;
+          if (item.align && item.align !== "free") {
+            card.style.left = `${computeAlignedImageX(item)}px`;
+          }
+          if (readout) readout.textContent = `${item.width}px`;
+        };
+        const onUp = () => {
+          card.classList.remove("dragging");
+          window.removeEventListener("pointermove", onMove);
+          window.removeEventListener("pointerup", onUp);
+          scheduleSave();
+        };
+        window.addEventListener("pointermove", onMove);
+        window.addEventListener("pointerup", onUp);
+      });
+
+      el.noteImagesLayer.appendChild(card);
+    });
   }
 
   function renderStickyNotes() {
@@ -1345,13 +1485,14 @@
 
   function clearOpenCanvas() {
     state.activeNoteId = null;
-    state.canvasData = { strokes: [], shapes: [], stickies: [], colorTag: "" };
+    state.canvasData = { strokes: [], shapes: [], stickies: [], images: [], colorTag: "" };
     el.noteTitleInput.value = "";
     el.noteContentInput.value = "";
     el.notePreviewPane.innerHTML = "";
     updateWordStats("");
     applyNoteColorBadge();
     redrawInkCanvas();
+    renderCanvasImages();
     renderStickyNotes();
     renderNotesList();
     el.backlinksList.innerHTML = `<li class="empty-hint">No linked mentions yet.</li>`;
@@ -1406,6 +1547,7 @@
     renderMarkdownPreview(note.content);
     renderInspector(note);
     autoSizeTextarea();
+    renderCanvasImages();
     renderStickyNotes();
     setTimeout(syncInkCanvasSize, 40);
   }
@@ -1415,6 +1557,12 @@
       openAuthModal();
       return;
     }
+    if (state.graphOpen) setGraphOpen(false);
+    state.editorMode = "edit";
+    el.modeBtns.forEach((b) => b.classList.toggle("active", b.dataset.mode === "edit"));
+    el.editorPanes.className = "onenote-panes mode-edit";
+    setActiveTool("type");
+
     const created = await api("/api/notes", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -1605,6 +1753,10 @@
     const files = Array.from(fileList || []);
     if (files.length === 0) return;
 
+    if (!state.activeNoteId) {
+      await createNewNote(el.noteTitleInput.value.trim() || "Untitled Note", el.noteContentInput.value || "");
+    }
+
     let uploadedCount = 0;
     for (const file of files) {
       try {
@@ -1634,11 +1786,28 @@
         const note = state.notes.find((n) => n.id === state.activeNoteId);
         if (note) renderInspector(note);
       }
-      showToast(`Transferred ${uploadedCount} file${uploadedCount > 1 ? "s" : ""} to SQLite vault`);
+      setActiveTool("type");
+      showToast(`Transferred ${uploadedCount} file${uploadedCount > 1 ? "s" : ""} — hover/tap image to resize or align`);
     }
   }
 
   function insertEmbedIntoNote(att) {
+    if (att.category === "photo") {
+      if (!Array.isArray(state.canvasData.images)) state.canvasData.images = [];
+      const offset = (state.canvasData.images.length % 5) * 32;
+      state.canvasData.images.push({
+        id: `img-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        attachmentId: att.id,
+        name: att.originalName,
+        x: 40 + offset,
+        y: 160 + offset,
+        width: 300,
+        align: "center"
+      });
+      renderCanvasImages();
+      scheduleSave();
+      return;
+    }
     const snippet = `\n![[attachment:${att.id}|${att.originalName}]]\n`;
     const ta = el.noteContentInput;
     const pos = ta.selectionStart ?? ta.value.length;
