@@ -1741,6 +1741,7 @@ body[data-theme="win95"] .notepad-theme-backdrop {
 }
 
 .form-group input[type="text"],
+.form-group input[type="email"],
 .form-group input[type="password"] {
   padding: 11px 14px;
   border-radius: var(--radius-sm);
@@ -1749,6 +1750,60 @@ body[data-theme="win95"] .notepad-theme-backdrop {
   color: var(--text-primary);
   font-size: 14px;
   outline: none;
+}
+
+.auth-mode-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  padding: 4px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-root);
+  border: 1px solid var(--border-subtle);
+}
+
+.auth-tab-btn {
+  padding: 8px 12px;
+  border: none;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.auth-tab-btn.active {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.auth-or-divider {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.auth-or-divider::before,
+.auth-or-divider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--border-subtle);
+}
+
+.faceid-btn {
+  padding: 11px 16px;
+  font-size: 13.5px;
+}
+
+.faceid-settings-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
 }
 
 .form-group input:focus {

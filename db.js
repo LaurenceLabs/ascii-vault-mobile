@@ -87,8 +87,10 @@
     return {
       id: u.id,
       name: u.name,
+      email: u.email || null,
       hasPin: Boolean(u.pinHash),
-      asciiTemplate: u.asciiTemplate || "butterfly",
+      hasFaceId: Boolean(u.passkeyId),
+      asciiTemplate: u.asciiTemplate || "seraphim",
       asciiTheme: u.asciiTheme || "realistic",
       asciiSpeed: u.asciiSpeed || 1.0,
       asciiScale: u.asciiScale || 1.0,
@@ -118,61 +120,87 @@
     const parts = pathname.split("/").filter(Boolean);
     const bodyJson = typeof options.body === "string" ? JSON.parse(options.body) : null;
 
-    // Auth
+    // Auth (private: never expose other profiles)
     if (pathname === "/api/auth/me" && method === "GET") {
-      const users = await idbGetAll("users");
       const active = await currentUser();
       return {
         authenticated: Boolean(active),
         user: active ? publicUser(active) : null,
-        existingProfiles: users.map((u) => u.name)
+        existingProfiles: []
       };
     }
 
-    if (pathname === "/api/auth/login" && method === "POST") {
+    if (pathname === "/api/auth/register" && method === "POST") {
       const name = (bodyJson?.name || "").trim();
-      const pin = (bodyJson?.pin || "").trim();
+      const email = (bodyJson?.email || "").trim().toLowerCase() || null;
+      const password = (bodyJson?.password || "").trim();
       if (!name) throw new Error("Please enter your name.");
+      if (password.length < 4) throw new Error("Password must be at least 4 characters.");
+      if (email && !email.includes("@")) throw new Error("Please enter a valid email address.");
 
       const users = await idbGetAll("users");
-      let user = users.find((u) => u.name.toLowerCase() === name.toLowerCase());
-      if (user) {
-        if (user.pinHash) {
-          if (!pin || (await hashPin(pin)) !== user.pinHash) {
-            throw new Error("Incorrect PIN for this profile.");
-          }
+      if (users.some((u) => u.name.toLowerCase() === name.toLowerCase())) {
+        throw new Error(`An account named '${name}' already exists.`);
+      }
+      if (email && users.some((u) => (u.email || "").toLowerCase() === email)) {
+        throw new Error("An account with that email already exists.");
+      }
+
+      const now = new Date().toISOString();
+      const user = {
+        id: uuid(),
+        name,
+        email,
+        pinHash: await hashPin(password),
+        passkeyId: null,
+        asciiTemplate: "seraphim",
+        asciiTheme: "realistic",
+        asciiSpeed: 1.0,
+        asciiScale: 1.0,
+        createdAt: now
+      };
+      await idbPut("users", user);
+      await idbPut("notes", {
+        id: uuid(),
+        userId: user.id,
+        folderId: null,
+        title: "Welcome to ASCII Vault Mobile",
+        content: `# Welcome, ${name}\n\nYour private, account-specific Markdown vault.\n\n- Only your account can view or edit these notes\n- Enable **Face ID / Touch ID** in Settings for instant biometric login\n- Tap **✧ Graph** to see your Star Constellation\n\n#welcome #private`,
+        canvasJson: "{}",
+        createdAt: now,
+        updatedAt: now
+      });
+      localStorage.setItem(SESSION_KEY, user.id);
+      return { authenticated: true, user: publicUser(user), existingProfiles: [] };
+    }
+
+    if (pathname === "/api/auth/login" && method === "POST") {
+      const identifier = (bodyJson?.identifier || bodyJson?.name || "").trim();
+      const password = (bodyJson?.password || bodyJson?.pin || "").trim();
+      if (!identifier) throw new Error("Please enter your name or email.");
+
+      const users = await idbGetAll("users");
+      const user = users.find(
+        (u) => u.name.toLowerCase() === identifier.toLowerCase() ||
+               (u.email && u.email.toLowerCase() === identifier.toLowerCase())
+      );
+      if (!user) throw new Error("Invalid name/email or password.");
+      if (user.pinHash) {
+        if (!password || (await hashPin(password)) !== user.pinHash) {
+          throw new Error("Invalid name/email or password.");
         }
-      } else {
-        const now = new Date().toISOString();
-        user = {
-          id: uuid(),
-          name,
-          pinHash: pin ? await hashPin(pin) : null,
-          asciiTemplate: "butterfly",
-          asciiTheme: "realistic",
-          asciiSpeed: 1.0,
-          asciiScale: 1.0,
-          createdAt: now
-        };
-        await idbPut("users", user);
-        await idbPut("notes", {
-          id: uuid(),
-          userId: user.id,
-          folderId: null,
-          title: "Welcome to ASCII Vault Mobile",
-          content: `# Welcome, ${name}\n\nYour offline-ready **Obsidian & OneNote** mobile vault.\n\n- Tap **✧ Graph** to view your note constellation\n- Swipe or tap **☰ Vault** for your GitHub-style folder tree\n- Tap **✎ Tools** (or long-press the notepad) for Pen, Highlighter, Shapes, Color Coding & Sticky Notes\n- Tap **📎 Transfer** to attach photos, videos, PDFs, or any document from your phone\n\n#welcome #mobile`,
-          canvasJson: "{}",
-          createdAt: now,
-          updatedAt: now
-        });
       }
       localStorage.setItem(SESSION_KEY, user.id);
-      const updatedUsers = await idbGetAll("users");
-      return {
-        authenticated: true,
-        user: publicUser(user),
-        existingProfiles: updatedUsers.map((u) => u.name)
-      };
+      return { authenticated: true, user: publicUser(user), existingProfiles: [] };
+    }
+
+    if (pathname === "/api/auth/faceid/login" && method === "POST") {
+      const credId = (bodyJson?.credentialId || "").trim();
+      const users = await idbGetAll("users");
+      const user = users.find((u) => u.passkeyId && u.passkeyId === credId);
+      if (!user) throw new Error("No account linked to this Face ID / Touch ID credential.");
+      localStorage.setItem(SESSION_KEY, user.id);
+      return { authenticated: true, user: publicUser(user), existingProfiles: [] };
     }
 
     if (pathname === "/api/auth/logout" && method === "POST") {
@@ -183,9 +211,21 @@
     const user = await currentUser();
     if (!user) throw new Error("Authentication required");
 
+    if (pathname === "/api/auth/faceid/register" && method === "POST") {
+      const credId = (bodyJson?.credentialId || "").trim();
+      if (!credId) throw new Error("Invalid Face ID credential.");
+      user.passkeyId = credId;
+      await idbPut("users", user);
+      return publicUser(user);
+    }
+
     // Settings
     if (pathname === "/api/settings" && method === "PUT") {
       if (bodyJson?.name && bodyJson.name.trim()) user.name = bodyJson.name.trim();
+      if (bodyJson?.email !== undefined) {
+        const em = (bodyJson.email || "").trim().toLowerCase();
+        user.email = em || null;
+      }
       if (bodyJson?.pin && bodyJson.pin.trim()) user.pinHash = await hashPin(bodyJson.pin.trim());
       if (bodyJson?.asciiTemplate) user.asciiTemplate = bodyJson.asciiTemplate;
       if (bodyJson?.asciiTheme) user.asciiTheme = bodyJson.asciiTheme;

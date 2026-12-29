@@ -120,18 +120,26 @@
     floatingSaveLabel: document.getElementById("floating-save-label"),
     profileSettingsForm: document.getElementById("profile-settings-form"),
     settingsNameInput: document.getElementById("settings-name-input"),
+    settingsEmailInput: document.getElementById("settings-email-input"),
     settingsPinInput: document.getElementById("settings-pin-input"),
+    enableFaceIdBtn: document.getElementById("enable-faceid-btn"),
+    faceIdStatusBadge: document.getElementById("faceid-status-badge"),
     logoutBtn: document.getElementById("logout-btn"),
 
     // Modals & Upload
     universalFileInput: document.getElementById("universal-file-input"),
     authModal: document.getElementById("auth-modal"),
     authForm: document.getElementById("auth-form"),
+    authTabSignin: document.getElementById("auth-tab-signin"),
+    authTabRegister: document.getElementById("auth-tab-register"),
+    authNameLabel: document.getElementById("auth-name-label"),
     authNameInput: document.getElementById("auth-name-input"),
+    authEmailGroup: document.getElementById("auth-email-group"),
+    authEmailInput: document.getElementById("auth-email-input"),
     authPinInput: document.getElementById("auth-pin-input"),
+    authSubmitBtn: document.getElementById("auth-submit-btn"),
+    authFaceIdBtn: document.getElementById("auth-faceid-btn"),
     authError: document.getElementById("auth-error"),
-    existingProfilesWrap: document.getElementById("existing-profiles-wrap"),
-    existingProfilesList: document.getElementById("existing-profiles-list"),
 
     mediaModal: document.getElementById("media-modal"),
     mediaModalTitle: document.getElementById("media-modal-title"),
@@ -432,7 +440,12 @@
       el.welcomePulseText.textContent = `welcome ${user.name}`;
       el.homeSigninCta.classList.add("hidden");
       el.settingsNameInput.value = user.name;
+      if (el.settingsEmailInput) el.settingsEmailInput.value = user.email || "";
       el.settingsPinInput.value = "";
+      if (el.faceIdStatusBadge) {
+        el.faceIdStatusBadge.classList.toggle("saved", Boolean(user.hasFaceId));
+        el.faceIdStatusBadge.textContent = user.hasFaceId ? "✓ Face ID Active" : "Not set up";
+      }
 
       state.draftAppearance = {
         asciiTemplate: user.asciiTemplate || "butterfly",
@@ -478,25 +491,123 @@
     }
   }
 
+  let authMode = "signin";
+
+  function setAuthMode(mode) {
+    authMode = mode;
+    if (el.authTabSignin) el.authTabSignin.classList.toggle("active", mode === "signin");
+    if (el.authTabRegister) el.authTabRegister.classList.toggle("active", mode === "register");
+    if (el.authEmailGroup) el.authEmailGroup.classList.toggle("hidden", mode !== "register");
+    if (el.authNameLabel) el.authNameLabel.textContent = mode === "register" ? "Your Name" : "Name or Email";
+    if (el.authNameInput) el.authNameInput.placeholder = mode === "register" ? "e.g. Lawrence" : "Enter your name or email";
+    if (el.authSubmitBtn) el.authSubmitBtn.textContent = mode === "register" ? "Create Private Account" : "Sign In to Vault";
+    if (el.authError) el.authError.classList.add("hidden");
+  }
+
+  function bufferToBase64Url(buf) {
+    const bytes = new Uint8Array(buf);
+    let str = "";
+    for (const b of bytes) str += String.fromCharCode(b);
+    return btoa(str).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  }
+
+  function base64UrlToBuffer(str) {
+    const pad = "=".repeat((4 - (str.length % 4)) % 4);
+    const b64 = (str + pad).replace(/-/g, "+").replace(/_/g, "/");
+    const bin = atob(b64);
+    const out = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out.buffer;
+  }
+
+  async function enrollFaceId() {
+    if (!state.user) return;
+    if (!window.PublicKeyCredential || !navigator.credentials) {
+      showToast("Face ID / Touch ID requires HTTPS or localhost with WebAuthn support.");
+      return;
+    }
+    try {
+      const challenge = crypto.getRandomValues(new Uint8Array(32));
+      const userIdBytes = new TextEncoder().encode(state.user.id);
+      const cred = await navigator.credentials.create({
+        publicKey: {
+          challenge,
+          rp: { name: "ASCII Vault", id: window.location.hostname || "localhost" },
+          user: {
+            id: userIdBytes,
+            name: state.user.email || state.user.name,
+            displayName: state.user.name
+          },
+          pubKeyCredParams: [
+            { type: "public-key", alg: -7 },
+            { type: "public-key", alg: -257 }
+          ],
+          authenticatorSelection: {
+            authenticatorAttachment: "platform",
+            userVerification: "required"
+          },
+          timeout: 60000
+        }
+      });
+      if (!cred) throw new Error("Biometric enrollment cancelled.");
+      const credId = bufferToBase64Url(cred.rawId);
+      const updated = await api("/api/auth/faceid/register", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ credentialId: credId })
+      });
+      try {
+        localStorage.setItem("av_faceid_cred_id", credId);
+      } catch {
+        // ignore
+      }
+      applyUser(updated);
+      showToast("Face ID / Touch ID enabled for your account!");
+    } catch (err) {
+      showToast(err.message || "Could not enable Face ID / Touch ID on this device.");
+    }
+  }
+
+  async function loginWithFaceId() {
+    el.authError.classList.add("hidden");
+    if (!window.PublicKeyCredential || !navigator.credentials) {
+      el.authError.textContent = "Face ID / Touch ID is not available in this browser.";
+      el.authError.classList.remove("hidden");
+      return;
+    }
+    try {
+      const challenge = crypto.getRandomValues(new Uint8Array(32));
+      const savedCredId = localStorage.getItem("av_faceid_cred_id");
+      const publicKey = {
+        challenge,
+        rpId: window.location.hostname || "localhost",
+        userVerification: "required",
+        timeout: 60000
+      };
+      if (savedCredId) {
+        publicKey.allowCredentials = [{ type: "public-key", id: base64UrlToBuffer(savedCredId) }];
+      }
+      const assertion = await navigator.credentials.get({ publicKey });
+      if (!assertion) throw new Error("Face ID authentication cancelled.");
+      const credId = bufferToBase64Url(assertion.rawId);
+      const res = await api("/api/auth/faceid/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ credentialId: credId })
+      });
+      applyUser(res.user);
+      closeAuthModal();
+      await loadVaultData();
+      showToast(`Signed in with Face ID — welcome, ${res.user.name}!`);
+    } catch (err) {
+      el.authError.textContent = err.message || "Face ID sign-in failed. Enable Face ID in Settings first.";
+      el.authError.classList.remove("hidden");
+    }
+  }
+
   function openAuthModal() {
     el.authError.classList.add("hidden");
-    if (state.existingProfiles.length > 0) {
-      el.existingProfilesWrap.classList.remove("hidden");
-      el.existingProfilesList.innerHTML = "";
-      state.existingProfiles.forEach((name) => {
-        const chip = document.createElement("button");
-        chip.type = "button";
-        chip.className = "profile-chip";
-        chip.textContent = name;
-        chip.addEventListener("click", () => {
-          el.authNameInput.value = name;
-          el.authPinInput.focus();
-        });
-        el.existingProfilesList.appendChild(chip);
-      });
-    } else {
-      el.existingProfilesWrap.classList.add("hidden");
-    }
+    setAuthMode("signin");
     el.authModal.classList.remove("hidden");
     setTimeout(() => el.authNameInput.focus(), 50);
   }
@@ -1686,24 +1797,37 @@
       });
     }
 
-    // Auth Form
+    // Auth Mode Tabs & Form (Sign In / Create Account + Face ID)
+    if (el.authTabSignin) el.authTabSignin.addEventListener("click", () => setAuthMode("signin"));
+    if (el.authTabRegister) el.authTabRegister.addEventListener("click", () => setAuthMode("register"));
+    if (el.authFaceIdBtn) el.authFaceIdBtn.addEventListener("click", loginWithFaceId);
+    if (el.enableFaceIdBtn) el.enableFaceIdBtn.addEventListener("click", enrollFaceId);
+
     el.authForm.addEventListener("submit", async (e) => {
       e.preventDefault();
       el.authError.classList.add("hidden");
       try {
-        const res = await api("/api/auth/login", {
+        const endpoint = authMode === "register" ? "/api/auth/register" : "/api/auth/login";
+        const body = authMode === "register"
+          ? {
+              name: el.authNameInput.value,
+              email: el.authEmailInput ? el.authEmailInput.value : "",
+              password: el.authPinInput.value
+            }
+          : {
+              identifier: el.authNameInput.value,
+              password: el.authPinInput.value
+            };
+        const res = await api(endpoint, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            name: el.authNameInput.value,
-            pin: el.authPinInput.value
-          })
+          body: JSON.stringify(body)
         });
-        state.existingProfiles = res.existingProfiles || [];
+        el.authPinInput.value = "";
         applyUser(res.user);
         closeAuthModal();
         await loadVaultData();
-        showToast(`Welcome, ${res.user.name}!`);
+        showToast(authMode === "register" ? `Account created — welcome, ${res.user.name}!` : `Welcome back, ${res.user.name}!`);
       } catch (err) {
         el.authError.textContent = err.message;
         el.authError.classList.remove("hidden");
@@ -2057,6 +2181,7 @@
       e.preventDefault();
       await updateSettings({
         name: el.settingsNameInput.value,
+        email: el.settingsEmailInput ? el.settingsEmailInput.value : undefined,
         pin: el.settingsPinInput.value || undefined
       });
       el.settingsPinInput.value = "";

@@ -294,8 +294,18 @@
                 </div>
 
                 <div class="form-group">
-                  <label for="settings-pin-input">Update PIN / Passcode (optional)</label>
-                  <input id="settings-pin-input" type="password" placeholder="Leave blank to keep current" />
+                  <label for="settings-email-input">Email Address <span class="muted">(for Email Sign-In)</span></label>
+                  <input id="settings-email-input" type="email" placeholder="you@example.com" />
+                </div>
+
+                <div class="form-group">
+                  <label for="settings-pin-input">Update Password</label>
+                  <input id="settings-pin-input" type="password" placeholder="Leave blank to keep current password" />
+                </div>
+
+                <div class="faceid-settings-row">
+                  <button type="button" id="enable-faceid-btn" class="secondary-btn">🪪 Enable Face ID / Touch ID</button>
+                  <span id="faceid-status-badge" class="save-badge">Not set up</span>
                 </div>
 
                 <div class="form-actions">
@@ -330,32 +340,42 @@
   <!-- Hidden Universal File Input (accepts photos, videos, documents, and any file) -->
   <input id="universal-file-input" type="file" multiple class="hidden" />
 
-  <!-- Lightweight Local Sign-In Modal -->
+  <!-- Private Account Sign-In / Create Account + Face ID Modal -->
   <div id="auth-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="auth-modal-title">
     <div class="modal-card">
       <div class="modal-glyph">◈</div>
-      <h2 id="auth-modal-title">Welcome to ASCII Vault</h2>
+      <h2 id="auth-modal-title">Private Vault Sign In</h2>
       <p class="modal-subtitle">
-        Enter your name to personalize your 3D ASCII welcome screen and unlock your local SQLite vault.
+        Your Markdown notes and files are locked to your personal account. Sign in with your Name or Email + Password, or use Face ID / Touch ID.
       </p>
 
-      <div id="existing-profiles-wrap" class="existing-profiles hidden">
-        <span class="existing-label">Saved profiles:</span>
-        <div id="existing-profiles-list" class="profile-chips"></div>
+      <div class="auth-mode-tabs">
+        <button type="button" id="auth-tab-signin" class="auth-tab-btn active">Sign In</button>
+        <button type="button" id="auth-tab-register" class="auth-tab-btn">Create Account</button>
       </div>
 
       <form id="auth-form" class="auth-form">
         <div class="form-group">
-          <label for="auth-name-input">Your Name</label>
-          <input id="auth-name-input" type="text" placeholder="e.g. Alex" required autocomplete="username" />
+          <label for="auth-name-input" id="auth-name-label">Name or Email</label>
+          <input id="auth-name-input" type="text" placeholder="Enter your name or email" required autocomplete="username" />
+        </div>
+        <div class="form-group hidden" id="auth-email-group">
+          <label for="auth-email-input">Email <span class="muted">(optional, lets you sign in with email)</span></label>
+          <input id="auth-email-input" type="email" placeholder="you@example.com" autocomplete="email" />
         </div>
         <div class="form-group">
-          <label for="auth-pin-input">PIN / Passcode <span class="muted">(optional)</span></label>
-          <input id="auth-pin-input" type="password" placeholder="Optional local passcode" autocomplete="current-password" />
+          <label for="auth-pin-input">Password</label>
+          <input id="auth-pin-input" type="password" placeholder="Enter your account password" required autocomplete="current-password" />
         </div>
         <div id="auth-error" class="form-error hidden"></div>
-        <button type="submit" class="primary-btn full-width">Enter Vault</button>
+        <button type="submit" id="auth-submit-btn" class="primary-btn full-width">Sign In to Vault</button>
       </form>
+
+      <div class="auth-or-divider"><span>or</span></div>
+
+      <button type="button" id="auth-faceid-btn" class="secondary-btn full-width faceid-btn">
+        🪪 Sign in with Face ID / Touch ID
+      </button>
     </div>
   </div>
 
