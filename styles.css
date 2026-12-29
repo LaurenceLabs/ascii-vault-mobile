@@ -1806,6 +1806,45 @@ body[data-theme="win95"] .notepad-theme-backdrop {
   flex-wrap: wrap;
 }
 
+.password-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.password-wrap input {
+  width: 100%;
+  padding-right: 42px !important;
+}
+
+.pw-eye-btn {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 30px;
+  height: 30px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 15px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: color 0.14s ease, background 0.14s ease;
+}
+
+.pw-eye-btn:hover {
+  color: var(--text-primary);
+  background: var(--bg-elevated);
+}
+
+.pw-eye-btn.showing {
+  color: var(--accent);
+}
+
 .form-group input:focus {
   border-color: var(--accent);
 }

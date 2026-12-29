@@ -1797,7 +1797,20 @@
       });
     }
 
-    // Auth Mode Tabs & Form (Sign In / Create Account + Face ID)
+    // Auth Mode Tabs & Form (Sign In / Create Account + Face ID + Password Eye Toggle)
+    document.querySelectorAll(".pw-eye-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const target = document.getElementById(btn.dataset.togglePw);
+        if (!target) return;
+        const showing = target.type === "password";
+        target.type = showing ? "text" : "password";
+        btn.classList.toggle("showing", showing);
+        btn.textContent = showing ? "🙈" : "👁";
+        btn.setAttribute("aria-label", showing ? "Hide password" : "Show password");
+        btn.title = showing ? "Hide password" : "Show password";
+      });
+    });
+
     if (el.authTabSignin) el.authTabSignin.addEventListener("click", () => setAuthMode("signin"));
     if (el.authTabRegister) el.authTabRegister.addEventListener("click", () => setAuthMode("register"));
     if (el.authFaceIdBtn) el.authFaceIdBtn.addEventListener("click", loginWithFaceId);
