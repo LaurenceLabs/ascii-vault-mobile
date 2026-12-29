@@ -499,7 +499,7 @@
     if (el.authTabRegister) el.authTabRegister.classList.toggle("active", mode === "register");
     if (el.authEmailGroup) el.authEmailGroup.classList.toggle("hidden", mode !== "register");
     if (el.authNameLabel) el.authNameLabel.textContent = mode === "register" ? "Your Name" : "Name or Email";
-    if (el.authNameInput) el.authNameInput.placeholder = mode === "register" ? "e.g. Lawrence" : "Enter your name or email";
+    if (el.authNameInput) el.authNameInput.placeholder = mode === "register" ? "e.g. Bob, Ayla, Saul, or Addie" : "Enter your name or email";
     if (el.authSubmitBtn) el.authSubmitBtn.textContent = mode === "register" ? "Create Private Account" : "Sign In to Vault";
     if (el.authError) el.authError.classList.add("hidden");
   }
