@@ -5,6 +5,9 @@
     activeTab: "home",
     settingsSplitPreview: true,
     splitCloseTimer: null,
+    asciiCategory: "all",
+    asciiSearch: "",
+    asciiBloom: Number(localStorage.getItem("av_ascii_bloom") ?? "0.78"),
     folders: [],
     notes: [],
     attachments: [],
@@ -128,11 +131,15 @@
     // Settings
     fuiTemplateGrid: document.getElementById("fui-template-grid"),
     templateGrid: document.getElementById("template-grid"),
+    asciiSearchInput: document.getElementById("ascii-search-input"),
+    asciiCatPills: document.querySelectorAll(".ascii-cat-pill"),
     themeSwatches: document.querySelectorAll(".theme-swatch"),
     speedSlider: document.getElementById("speed-slider"),
     speedValue: document.getElementById("speed-value"),
     sizeSlider: document.getElementById("size-slider"),
     sizeValue: document.getElementById("size-value"),
+    bloomSlider: document.getElementById("bloom-slider"),
+    bloomValue: document.getElementById("bloom-value"),
     saveAppearanceBtn: document.getElementById("save-appearance-btn"),
     floatingSaveLabel: document.getElementById("floating-save-label"),
     profileSettingsForm: document.getElementById("profile-settings-form"),
@@ -560,6 +567,7 @@
       state.engine.setTheme(asciiTheme);
       state.engine.setSpeed(asciiSpeed);
       state.engine.setScale(asciiScale);
+      if (state.engine.setBloom) state.engine.setBloom(state.asciiBloom);
       state.engine.resize();
       state.engine.start();
     }
@@ -2121,20 +2129,39 @@
     });
   }
 
-  // Settings — 3D ASCII Template Cards
+  // Settings — ascii.live-Style Categorized & Searchable ASCII Wallpaper Grid
   function renderTemplateGrid() {
     el.templateGrid.innerHTML = "";
-    const activeTpl = state.draftAppearance.asciiTemplate || "torus";
-    window.ASCII_TEMPLATES.forEach((tpl) => {
+    const activeTpl = state.draftAppearance.asciiTemplate || "galaxy";
+    const query = (state.asciiSearch || "").trim().toLowerCase();
+    const cat = state.asciiCategory || "all";
+
+    const filtered = window.ASCII_TEMPLATES.filter((tpl) => {
+      if (cat !== "all" && tpl.category !== cat) return false;
+      if (query && !tpl.name.toLowerCase().includes(query) && !tpl.description.toLowerCase().includes(query)) {
+        return false;
+      }
+      return true;
+    });
+
+    if (filtered.length === 0) {
+      el.templateGrid.innerHTML = `<div class="empty-hint" style="padding:12px 4px;">No ASCII wallpapers match "${escapeHtml(query)}".</div>`;
+      return;
+    }
+
+    filtered.forEach((tpl) => {
       const isSelected = tpl.id === activeTpl;
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = `template-card ${isSelected ? "active" : ""}`;
+      if (tpl.accent) btn.style.setProperty("--tpl-accent", tpl.accent);
       btn.innerHTML = `
         <div class="template-preview-art">${escapeHtml(tpl.preview)}</div>
         <div class="template-card-header">
           <div class="template-card-title">${escapeHtml(tpl.name)}</div>
-          ${isSelected ? `<span class="template-active-tag">Active</span>` : ""}
+          ${isSelected
+            ? `<span class="template-active-tag">Active</span>`
+            : `<span class="ascii-cat-badge">${escapeHtml(tpl.category || "ascii")}</span>`}
         </div>
         <div class="template-card-desc">${escapeHtml(tpl.description)}</div>
       `;
@@ -2693,6 +2720,34 @@
         el.saveAppearanceBtn.disabled = false;
       }
     });
+
+    if (el.asciiSearchInput) {
+      el.asciiSearchInput.addEventListener("input", () => {
+        state.asciiSearch = el.asciiSearchInput.value;
+        renderTemplateGrid();
+      });
+    }
+
+    if (el.asciiCatPills) {
+      el.asciiCatPills.forEach((pill) => {
+        pill.addEventListener("click", () => {
+          state.asciiCategory = pill.dataset.asciiCat || "all";
+          el.asciiCatPills.forEach((p) => p.classList.toggle("active", p === pill));
+          renderTemplateGrid();
+        });
+      });
+    }
+
+    if (el.bloomSlider) {
+      el.bloomSlider.value = String(state.asciiBloom);
+      if (el.bloomValue) el.bloomValue.textContent = `${Math.round(state.asciiBloom * 100)}%`;
+      el.bloomSlider.addEventListener("input", () => {
+        state.asciiBloom = Number(el.bloomSlider.value);
+        if (el.bloomValue) el.bloomValue.textContent = `${Math.round(state.asciiBloom * 100)}%`;
+        try { localStorage.setItem("av_ascii_bloom", String(state.asciiBloom)); } catch {}
+        if (state.engine && state.engine.setBloom) state.engine.setBloom(state.asciiBloom);
+      });
+    }
 
     if (el.toggleLivePreviewBtn) {
       el.toggleLivePreviewBtn.addEventListener("click", () => {

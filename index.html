@@ -308,12 +308,27 @@
             <div id="fui-template-grid" class="template-grid"></div>
           </div>
 
-          <div class="settings-card">
-            <div class="settings-card-header">
-              <h2>3D ASCII Animation Templates</h2>
-              <p>Choose which procedural 3D ASCII animation plays on your Home screen. Changes apply instantly and save on-device.</p>
+          <div class="settings-card ascii-studio-card">
+            <div class="ascii-studio-head">
+              <div class="settings-card-header">
+                <div class="ascii-studio-title-row">
+                  <span class="ascii-studio-logo">A//</span>
+                  <h2>ASCII.LIVE Wallpaper Studio</h2>
+                </div>
+                <p>Bloom-lit animated wallpapers built entirely from crisp monospace characters. Browse by category or search to preview live side by side.</p>
+              </div>
+              <input id="ascii-search-input" class="ascii-studio-search" type="search" placeholder="Search ASCII wallpapers..." autocomplete="off" />
             </div>
-            <div id="template-grid" class="template-grid"></div>
+
+            <div id="ascii-category-bar" class="ascii-category-bar" role="tablist" aria-label="ASCII Wallpaper Categories">
+              <button type="button" class="ascii-cat-pill active" data-ascii-cat="all">All</button>
+              <button type="button" class="ascii-cat-pill" data-ascii-cat="cosmic">✦ Cosmic</button>
+              <button type="button" class="ascii-cat-pill" data-ascii-cat="bio">❖ Bio &amp; Flora</button>
+              <button type="button" class="ascii-cat-pill" data-ascii-cat="architecture">▤ Architecture</button>
+              <button type="button" class="ascii-cat-pill" data-ascii-cat="geometry">◈ Geometry</button>
+            </div>
+
+            <div id="template-grid" class="template-grid ascii-studio-grid"></div>
           </div>
 
           <div class="settings-two-col">
@@ -353,6 +368,16 @@
                   <span>Larger</span>
                 </div>
                 <input id="size-slider" type="range" min="0.4" max="2.0" step="0.05" value="1.0" />
+              </div>
+
+              <div class="form-group">
+                <label for="bloom-slider">ASCII Bloom Glow: <span id="bloom-value">78%</span></label>
+                <div class="slider-hints">
+                  <span>Crisp</span>
+                  <span>Balanced</span>
+                  <span>Neon Bloom</span>
+                </div>
+                <input id="bloom-slider" type="range" min="0" max="1" step="0.02" value="0.78" />
               </div>
             </div>
 

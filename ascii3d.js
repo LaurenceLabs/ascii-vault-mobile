@@ -1,81 +1,131 @@
-// High-Definition Multi-Color 3D ASCII Rendering Engine (13 Detailed Themes)
+// High-Definition Bloom-Lit 3D ASCII Wallpaper Engine (16 ascii.live-Style Themes)
 
 const ASCII_TEMPLATES = [
   {
+    id: "galaxy",
+    name: "Spiral Galaxy",
+    category: "cosmic",
+    accent: "#7cc4ff",
+    description: "Swirling logarithmic spiral galaxy built from glowing cyan, violet, magenta & incandescent white ASCII stars.",
+    preview: "   . * : + @ # * .\n * : = # @@@ # = :\n  + = @@@@*@@@@ = \n   . * # = : + .  "
+  },
+  {
+    id: "scorpion",
+    name: "Cyber Scorpion",
+    category: "bio",
+    accent: "#38b6ff",
+    description: "Electric-blue glowing ASCII scorpion with arched stinger and crackling neural plasma lightning arcs.",
+    preview: "  (==)  /\\  (==)  \n   \\  ==@@==  /   \n    \\--####--/    \n       \\\\__/>     "
+  },
+  {
+    id: "flora",
+    name: "Glowing Meadow",
+    category: "bio",
+    accent: "#3ddc97",
+    description: "Swaying bioluminescent emerald & cyan ASCII reeds along the horizon with drifting luminous spores.",
+    preview: "   *    .    *    \n  \\|/  \\|/  \\|/   \n  #|#  #|#  #|#   \n ================= "
+  },
+  {
     id: "seraphim",
     name: "Biblical Seraphim",
+    category: "cosmic",
+    accent: "#ffd166",
     description: "6-winged celestial seraphim with eye-studded golden Ophanim wheels, corona rays, and fiery core.",
     preview: " \\\\  .-=(O)=-.  //\n  \\\\/ (o)@(o) \\// \n  //\\  '-=-'  /\\\\ \n //   / | | \\   \\\\"
   },
   {
     id: "butterfly",
     name: "Morpho Butterfly",
+    category: "bio",
+    accent: "#38d9f5",
     description: "Detailed flapping swallowtail butterfly with iridescent blue wings, eyespots, and gold margins.",
     preview: "  .-==-.  .-==-. \n /##@@##\\/##@@##\\\n \\==@@==/\\==@@==/\n   '--'    '--'  "
   },
   {
     id: "buildings",
     name: "Neon Skyline",
+    category: "architecture",
+    accent: "#ff5ea8",
     description: "High-detail 3D skyscrapers with neon bands, lit amber/cyan windows, spires, and cyber grid.",
     preview: "    |   |===|    \n  |=|*| |#:#| |*|\n  |#:#| |#:#| |#|\n  ==============="
   },
   {
     id: "rocket",
     name: "Starship Rocket",
+    category: "cosmic",
+    accent: "#ff6b6b",
     description: "Detailed silver-crimson starship with interstage rings, glowing porthole, 4 fins, and jet plume.",
     preview: "       /\\       \n      |()|      \n     /|##|\\     \n      *^^*      "
   },
   {
     id: "sword",
     name: "Excalibur Sword",
+    category: "architecture",
+    accent: "#f6b93b",
     description: "Diamond-beveled steel blade with central fuller, ruby-set gold crossguard, and ribbed hilt.",
     preview: "        ^        \n       |||       \n    ===+++===    \n        #        "
   },
   {
     id: "squares",
     name: "Tesseract Squares",
+    category: "geometry",
+    accent: "#38d9f5",
     description: "High-res 4D-projected nested geometric squares with luminous vertices and prismatic edges.",
     preview: " +-------------+ \n | +---------+ | \n | |  [###]  | | \n +-------------+ "
   },
   {
     id: "shapes",
     name: "Sacred Polyhedra",
+    category: "geometry",
+    accent: "#2ee59d",
     description: "Crystalline octahedron with glowing inner core and twin counter-rotating orbital rings.",
     preview: "       /\\       \n     /##\\\\     \n     \\@@//     \n       \\/       "
   },
   {
     id: "torus",
     name: "Chromatic Torus",
+    category: "geometry",
+    accent: "#c084fc",
     description: "Ultra-smooth 3D ASCII torus with iridescent metallic copper-gold, cyan, and violet reflections.",
     preview: "   .::===::.\n .==##@@@##==.\n ==@@:: ::@@==\n '==##@@@##=='"
   },
   {
     id: "cube",
     name: "Prismatic Cube",
+    category: "geometry",
+    accent: "#38bdf8",
     description: "Detailed spinning 3D cube with beveled recessed frames and 6 luminous jewel-toned faces.",
     preview: "  +---------+\n /|  #####  /|\n+---------+ |\n| /       |/"
   },
   {
     id: "terrain",
     name: "Alpine Terrain",
+    category: "architecture",
+    accent: "#3ddc97",
     description: "High-res topographic 3D mountain waves from shimmering ocean valleys to snow-capped peaks.",
     preview: "  . . : : * * :\n . : = # @ # = .\n: = # @ @ @ # =\n . : = # = : ."
   },
   {
     id: "planet",
     name: "Saturn Planet",
+    category: "cosmic",
+    accent: "#f6b93b",
     description: "Banded gas giant with Great Storm oval and multi-ring icy system with Cassini division.",
     preview: "    .::===::.\n---==##@@@##==---\n  '==##@@@##=='\n    '::===::'"
   },
   {
     id: "helix",
     name: "Bio DNA Helix",
+    category: "bio",
+    accent: "#ff5ea8",
     description: "High-detail twin-strand cyan & magenta molecular helix with phosphate beads and glowing rungs.",
     preview: "  @---===---#\n   #--===--@\n    @--=--#\n   #--===--@"
   },
   {
     id: "mobius",
     name: "Möbius Ribbon",
+    category: "geometry",
+    accent: "#ff9f43",
     description: "High-density twisted 3D Möbius strip with bright luminous borders and spectral shading.",
     preview: "  .==##@@##==.\n /@@--    --##\\\n \\##--    --@@/\n  '==##@@##=='"
   }
@@ -83,14 +133,16 @@ const ASCII_TEMPLATES = [
 
 const THEME_COLORS = {
   realistic: null,
+  fui_brutalist: [255, 42, 52],
+  ethereal_walk: [212, 224, 198],
   violet: [155, 135, 245],
-  emerald: [61, 220, 151],
+  emerald: [46, 229, 157],
   amber: [246, 185, 59],
   cyan: [56, 217, 245],
-  crimson: [255, 94, 126],
+  crimson: [255, 77, 109],
   cyberpunk90s: [255, 42, 164],
-  fruity90s: [0, 218, 255],
-  win95: [0, 188, 188]
+  fruity90s: [255, 159, 67],
+  win95: [0, 212, 212]
 };
 
 function hslToRgb(h, s, l) {
@@ -116,15 +168,24 @@ class Ascii3DEngine {
   constructor(canvas) {
     this.canvas = canvas;
     this.ctx = canvas.getContext("2d");
-    this.template = "seraphim";
+    this.glyphCanvas = document.createElement("canvas");
+    this.glyphCtx = this.glyphCanvas.getContext("2d");
+    this.template = "galaxy";
     this.theme = "realistic";
     this.speed = 1.0;
     this.scaleFactor = 1.0;
+    this.bloom = 0.78;
     this.running = false;
     this.time = 0;
     this.lastTs = 0;
-    // Rich 20-step luminance ramp for crisp, high-definition shading
+    // Rich 20-step luminance ramp for crisp, high-definition ascii.live shading
     this.chars = " .'`^,:;~-+*=?%#&$@";
+    this.bgSnippets = [
+      "flux(z) -> 0.9412", "vec3.norm(r, t)", "glyph.bloom = 1.0",
+      "0x4F2A :: SYNC", "shader.pass(2)", "lum = dot(N, L)",
+      "matrix[4][4] *", "iso.grid(160x64)", "phi += dt * omega",
+      "field.emit(0.84)", "alpha = clamp(z)"
+    ];
     this.cols = 140;
     this.rows = 58;
     this.resize();
@@ -135,21 +196,24 @@ class Ascii3DEngine {
     if (!this.canvas || !this.canvas.parentElement) return;
     const rect = this.canvas.parentElement.getBoundingClientRect();
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const w = Math.max(320, Math.floor(rect.width - 32));
-    const h = Math.max(240, Math.floor(rect.height - 32));
+    const w = Math.max(280, Math.floor(rect.width));
+    const h = Math.max(220, Math.floor(rect.height));
     this.canvas.width = w * dpr;
     this.canvas.height = h * dpr;
     this.canvas.style.width = `${w}px`;
     this.canvas.style.height = `${h}px`;
     this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    this.glyphCanvas.width = w;
+    this.glyphCanvas.height = h;
     this.viewW = w;
     this.viewH = h;
 
-    // Higher-definition monospace cell grid
-    this.cellW = 6.5;
-    this.cellH = 11.5;
-    this.cols = Math.max(64, Math.min(196, Math.floor(w / this.cellW)));
-    this.rows = Math.max(30, Math.min(84, Math.floor(h / this.cellH)));
+    // Higher-definition monospace cell grid (ascii.live wallpaper density)
+    this.cellW = w < 520 ? 5.8 : 6.4;
+    this.cellH = w < 520 ? 10.2 : 11.2;
+    this.cols = Math.max(54, Math.min(204, Math.floor((w - 20) / this.cellW)));
+    this.rows = Math.max(26, Math.min(88, Math.floor((h - 24) / this.cellH)));
   }
 
   setTemplate(tpl) {
@@ -170,6 +234,10 @@ class Ascii3DEngine {
 
   setScale(scale) {
     this.scaleFactor = Math.max(0.4, Math.min(2.0, Number(scale) || 1.0));
+  }
+
+  setBloom(bloom) {
+    this.bloom = Math.max(0, Math.min(1.0, Number(bloom)));
   }
 
   start() {
@@ -227,6 +295,9 @@ class Ascii3DEngine {
     };
 
     switch (this.template) {
+      case "galaxy": this.renderGalaxy(plot, cols, rows, this.time); break;
+      case "scorpion": this.renderScorpion(plot, cols, rows, this.time); break;
+      case "flora": this.renderFlora(plot, cols, rows, this.time); break;
       case "seraphim": this.renderSeraphim(plot, cols, rows, this.time); break;
       case "butterfly": this.renderButterfly(plot, cols, rows, this.time); break;
       case "buildings": this.renderBuildings(plot, cols, rows, this.time); break;
@@ -245,12 +316,32 @@ class Ascii3DEngine {
         break;
     }
 
-    ctx.clearRect(0, 0, viewW, viewH);
-    const offsetX = (viewW - cols * this.cellW) * 0.5;
-    const offsetY = (viewH - rows * this.cellH) * 0.44;
+    // 1. Deep OLED wallpaper backdrop + ultra-subtle drifting ascii.live ambient code texture
+    ctx.fillStyle = "#030408";
+    ctx.fillRect(0, 0, viewW, viewH);
 
-    ctx.font = `600 10.5px "SF Mono", "JetBrains Mono", ui-monospace, monospace`;
-    ctx.textBaseline = "top";
+    const bgTint = tint || [110, 155, 225];
+    ctx.font = `400 9.5px "SF Mono", "JetBrains Mono", ui-monospace, monospace`;
+    ctx.fillStyle = `rgba(${bgTint[0]}, ${bgTint[1]}, ${bgTint[2]}, 0.065)`;
+    const bgCols = Math.max(3, Math.floor(viewW / 210));
+    for (let c = 0; c < bgCols; c++) {
+      const bx = 22 + c * (viewW / bgCols);
+      const scroll = (this.time * (8 + (c % 3) * 4) + c * 97) % (viewH + 180);
+      for (let r = 0; r < 6; r++) {
+        const by = ((scroll + r * 92) % (viewH + 140)) - 70;
+        const line = this.bgSnippets[(c * 3 + r) % this.bgSnippets.length];
+        ctx.fillText(line, bx, by);
+      }
+    }
+
+    // 2. Render crisp high-definition glyphs onto offscreen glyphCanvas
+    const gctx = this.glyphCtx;
+    gctx.clearRect(0, 0, viewW, viewH);
+    const offsetX = (viewW - cols * this.cellW) * 0.5;
+    const offsetY = (viewH - rows * this.cellH) * 0.45;
+    const fontPx = viewW < 520 ? 9.5 : 10.5;
+    gctx.font = `600 ${fontPx}px "SF Mono", "JetBrains Mono", ui-monospace, monospace`;
+    gctx.textBaseline = "top";
 
     const maxIdx = this.chars.length - 1;
     for (let y = 0; y < rows; y++) {
@@ -260,10 +351,233 @@ class Ascii3DEngine {
         const lum = lbuf[idx];
         if (lum < 0) continue;
         const ch = this.chars[Math.min(maxIdx, Math.floor(lum * maxIdx))];
-        const alpha = 0.38 + lum * 0.62;
-        ctx.fillStyle = `rgba(${rbuf[idx]}, ${gbuf[idx]}, ${bbuf[idx]}, ${alpha.toFixed(2)})`;
-        ctx.fillText(ch, offsetX + x * this.cellW, py);
+        const alpha = 0.42 + lum * 0.58;
+        gctx.fillStyle = `rgba(${rbuf[idx]}, ${gbuf[idx]}, ${bbuf[idx]}, ${alpha.toFixed(2)})`;
+        gctx.fillText(ch, offsetX + x * this.cellW, py);
       }
+    }
+
+    // 3. Two-Pass Optical Bloom Post-Processing (ascii.live signature glow + razor-sharp foreground text)
+    if (this.bloom > 0.02) {
+      ctx.save();
+      ctx.globalCompositeOperation = "lighter";
+      ctx.filter = `blur(${(6 + this.bloom * 8).toFixed(1)}px)`;
+      ctx.globalAlpha = 0.35 + this.bloom * 0.48;
+      ctx.drawImage(this.glyphCanvas, 0, 0, viewW, viewH);
+
+      ctx.filter = `blur(${(2 + this.bloom * 2.5).toFixed(1)}px)`;
+      ctx.globalAlpha = 0.28 + this.bloom * 0.35;
+      ctx.drawImage(this.glyphCanvas, 0, 0, viewW, viewH);
+      ctx.restore();
+    }
+
+    // 4. Stamp razor-sharp ASCII characters cleanly on top of the bloom halo
+    ctx.drawImage(this.glyphCanvas, 0, 0, viewW, viewH);
+  }
+
+  // NEW ascii.live SCENE A: SPIRAL GALAXY (Swirling luminous cyan/violet/magenta arms + white-hot core)
+  renderGalaxy(plot, cols, rows, t) {
+    const scale = this.fitScale(cols, rows) * 1.48;
+    const tiltX = 0.68 + Math.sin(t * 0.25) * 0.08;
+    const spinY = t * 0.28;
+    const arms = 4;
+
+    // Blazing white-hot galactic nucleus
+    for (let i = 0; i < 240; i++) {
+      const r = Math.pow((i * 0.6180339) % 1, 1.8) * 0.55;
+      const a = i * 2.39996 + t * 0.6;
+      const x = r * Math.cos(a);
+      const z = r * Math.sin(a);
+      const y = (Math.sin(i * 7.3) * 0.14) * (1 - r);
+      const p = this.project3D(x, y, z, tiltX, spinY, 5.4, scale, cols, rows);
+      const lum = Math.max(0.55, 1.0 - r * 0.6);
+      const rgb = r < 0.24 ? [255, 255, 255] : [188, 224, 255];
+      plot(p.px, p.py, p.ooz + 0.02, lum, rgb);
+    }
+
+    // 4 logarithmic spiral star arms with cyan, electric blue & magenta nebulae
+    for (let arm = 0; arm < arms; arm++) {
+      const armBase = (arm / arms) * Math.PI * 2;
+      for (let i = 0; i < 420; i++) {
+        const frac = i / 420;
+        const r = 0.22 + frac * 2.55;
+        const twist = r * 2.15;
+        const spread = (0.14 + frac * 0.42) * Math.sin(i * 12.9898 + arm * 7.1);
+        const angle = armBase + twist + spread - t * (0.42 - frac * 0.14);
+        const x = r * Math.cos(angle);
+        const z = r * Math.sin(angle);
+        const y = Math.sin(i * 4.7 + arm) * 0.12 * (1 - frac * 0.55);
+        const p = this.project3D(x, y, z, tiltX, spinY, 5.4, scale, cols, rows);
+
+        const twinkle = 0.72 + 0.28 * Math.sin(t * 3.5 + i * 0.9);
+        const lum = Math.max(0.22, (1.0 - frac * 0.62) * twinkle);
+        let rgb;
+        if (frac < 0.22) rgb = [235, 248, 255];
+        else if ((i + arm) % 5 === 0) rgb = [255, 92, 214];
+        else if ((i + arm) % 3 === 0) rgb = [152, 118, 255];
+        else rgb = [66, 218, 255];
+        plot(p.px, p.py, p.ooz, lum, rgb);
+      }
+    }
+
+    // Outer deep-space shimmering star dust
+    for (let s = 0; s < 160; s++) {
+      const a = s * 2.39996 + t * 0.08;
+      const r = 1.9 + ((s * 0.37) % 1.4);
+      const x = r * Math.cos(a);
+      const z = r * Math.sin(a);
+      const y = Math.sin(s * 9.1) * 0.85;
+      const p = this.project3D(x, y, z, tiltX, spinY, 5.4, scale, cols, rows);
+      const lum = 0.28 + 0.45 * Math.abs(Math.sin(t * 2.1 + s));
+      plot(p.px, p.py, p.ooz - 0.05, lum, s % 4 === 0 ? [255, 130, 230] : [130, 195, 255]);
+    }
+  }
+
+  // NEW ascii.live SCENE B: CYBER SCORPION & NEURAL LIGHTNING (Electric-blue articulated scorpion + plasma arcs)
+  renderScorpion(plot, cols, rows, t) {
+    const scale = this.fitScale(cols, rows) * 1.38;
+    const ay = Math.sin(t * 0.42) * 0.28;
+    const ax = 0.16 + Math.cos(t * 0.35) * 0.06;
+    const ox = 0.58; // Scorpion positioned right-center, neural lightning storm left
+
+    const glowBlue = [78, 178, 255];
+    const brightCore = [214, 244, 255];
+    const deepArc = [92, 128, 255];
+
+    // Segmented armored body (cephalothorax + mesosoma)
+    for (let s = 0; s < 7; s++) {
+      const bx = ox - 0.52 + s * 0.17;
+      const bodyW = 0.36 * Math.sin(((s + 1) / 8) * Math.PI) + 0.1;
+      for (let a = 0; a < Math.PI * 2; a += 0.32) {
+        const py = Math.sin(a) * bodyW * 0.72;
+        const pz = Math.cos(a) * bodyW;
+        const p = this.project3D(bx, py, pz, ax, ay, 5.2, scale, cols, rows);
+        const ridge = Math.abs(Math.sin(a)) < 0.35;
+        plot(p.px, p.py, p.ooz, ridge ? 1.0 : 0.74, ridge ? brightCore : glowBlue);
+      }
+    }
+
+    // Dramatic curling metasoma tail arching overhead to venomous stinger
+    const tailPulse = Math.sin(t * 2.4) * 0.14;
+    for (let u = 0; u <= 1; u += 0.024) {
+      const ang = -0.35 + u * (Math.PI * 1.28 + tailPulse);
+      const tr = 0.62 - u * 0.1;
+      const tx = ox + 0.58 + Math.cos(ang) * tr * 0.82;
+      const ty = 0.48 + Math.sin(ang) * tr * 1.15;
+      const thick = (1 - u * 0.55) * 0.13;
+      for (let k = -1; k <= 1; k++) {
+        const p = this.project3D(tx + k * thick * 0.5, ty + k * thick * 0.5, k * thick, ax, ay, 5.2, scale, cols, rows);
+        const isTip = u > 0.92;
+        plot(p.px, p.py, p.ooz, isTip ? 1.0 : 0.84, isTip ? [255, 255, 255] : glowBlue);
+      }
+    }
+
+    // Twin sweeping front pincers (pedipalps)
+    const clawSnap = Math.sin(t * 2.8) * 0.12;
+    for (const side of [-1, 1]) {
+      for (let u = 0; u <= 1; u += 0.03) {
+        const cx = ox - 0.58 - u * 0.78;
+        const cy = side * (0.28 + Math.sin(u * Math.PI * 0.8) * 0.54);
+        const cz = side * 0.18;
+        const p = this.project3D(cx, cy, cz, ax, ay, 5.2, scale, cols, rows);
+        plot(p.px, p.py, p.ooz, 0.92, u > 0.75 ? brightCore : glowBlue);
+        // C-shaped open pincer jaws at tip
+        if (u > 0.72) {
+          const j = (u - 0.72) / 0.28;
+          const pTop = this.project3D(cx - j * 0.24, cy + side * (0.14 + clawSnap) * Math.sin(j * Math.PI), cz, ax, ay, 5.2, scale, cols, rows);
+          const pBot = this.project3D(cx - j * 0.24, cy - side * (0.14 + clawSnap) * Math.sin(j * Math.PI), cz, ax, ay, 5.2, scale, cols, rows);
+          plot(pTop.px, pTop.py, pTop.ooz, 1.0, brightCore);
+          plot(pBot.px, pBot.py, pBot.ooz, 0.9, glowBlue);
+        }
+      }
+    }
+
+    // 4 pairs of articulated crawling legs
+    for (let leg = 0; leg < 4; leg++) {
+      const lx0 = ox - 0.36 + leg * 0.26;
+      const stride = Math.sin(t * 3.2 + leg * 1.4) * 0.1;
+      for (const side of [-1, 1]) {
+        for (let u = 0; u <= 1; u += 0.055) {
+          const lx = lx0 + stride * u + (leg - 1.5) * 0.16 * u;
+          const ly = side * (0.24 + u * 0.74);
+          const lz = -0.18 * Math.sin(u * Math.PI);
+          const p = this.project3D(lx, ly, lz, ax, ay, 5.2, scale, cols, rows);
+          plot(p.px, p.py, p.ooz, 0.68 + (1 - u) * 0.25, deepArc);
+        }
+      }
+    }
+
+    // Crackling branching neural plasma lightning storm on the left
+    const nx = -1.25, ny = -0.18;
+    for (let b = 0; b < 7; b++) {
+      const baseAng = (b / 7) * Math.PI * 2 + Math.sin(t * 0.6 + b) * 0.25;
+      let px0 = nx, py0 = ny;
+      for (let seg = 1; seg <= 18; seg++) {
+        const f = seg / 18;
+        const jitter = Math.sin(t * 9.5 + seg * 3.1 + b * 5.7) * 0.12;
+        const px1 = nx + Math.cos(baseAng + jitter) * f * 1.22;
+        const py1 = ny + Math.sin(baseAng + jitter) * f * 1.02;
+        const pz1 = Math.cos(seg * 2.1 + b) * 0.22;
+        const p = this.project3D(px1, py1, pz1, ax, ay, 5.2, scale, cols, rows);
+        const lum = Math.max(0.32, (1.0 - f * 0.55) * (0.7 + 0.3 * Math.sin(t * 14 + b)));
+        plot(p.px, p.py, p.ooz, lum, f < 0.32 ? brightCore : deepArc);
+        // Sub-fork discharge
+        if (seg === 9 || seg === 13) {
+          for (let sub = 1; sub <= 6; sub++) {
+            const sf = sub / 6;
+            const fa = baseAng + (seg === 9 ? 0.55 : -0.55);
+            const pSub = this.project3D(px1 + Math.cos(fa) * sf * 0.42, py1 + Math.sin(fa) * sf * 0.42, pz1, ax, ay, 5.2, scale, cols, rows);
+            plot(pSub.px, pSub.py, pSub.ooz, 0.72 * (1 - sf * 0.5), glowBlue);
+          }
+        }
+        px0 = px1; py0 = py1;
+      }
+    }
+  }
+
+  // NEW ascii.live SCENE C: GLOWING MEADOW (Luminous swaying ASCII botanical flora + rising firefly spores)
+  renderFlora(plot, cols, rows, t) {
+    // Starlit deep night sky above the horizon
+    for (let s = 0; s < 110; s++) {
+      const sx = ((s * 37.7) % 100) / 100 * cols;
+      const sy = ((s * 23.3) % 62) / 100 * rows;
+      const twinkle = 0.25 + 0.7 * Math.abs(Math.sin(t * 1.6 + s * 1.3));
+      plot(sx, sy, 0.05, twinkle * 0.7, s % 3 === 0 ? [125, 245, 215] : [185, 232, 255]);
+    }
+
+    // Swaying luminous ASCII reeds, ferns & blossoms across the lower meadow
+    const stemCount = Math.max(18, Math.floor(cols / 5.2));
+    for (let i = 0; i < stemCount; i++) {
+      const baseX = (i + 0.5) * (cols / stemCount);
+      const maxH = rows * (0.24 + 0.28 * Math.abs(Math.sin(i * 1.93 + 0.7))) * Math.min(1.35, this.scaleFactor);
+      const sway = Math.sin(t * 1.45 + i * 0.58) * (cols * 0.025);
+      const isCyan = i % 3 === 0;
+      const stemRgb = isCyan ? [62, 232, 248] : [54, 236, 162];
+
+      for (let step = 0; step <= 24; step++) {
+        const f = step / 24;
+        const x = baseX + sway * f * f;
+        const y = rows - 2 - f * maxH;
+        plot(x, y, 0.5 + f * 0.4, 0.45 + f * 0.52, f > 0.88 ? [225, 255, 245] : stemRgb);
+
+        // Delicate branching side fronds
+        if (step > 5 && step % 5 === 0) {
+          const leafDir = (step + i) % 2 === 0 ? 1 : -1;
+          for (let lf = 1; lf <= 4; lf++) {
+            const lx = x + leafDir * lf * 1.35;
+            const ly = y - lf * 0.55 + Math.sin(t * 2 + i) * 0.3;
+            plot(lx, ly, 0.45 + f * 0.35, 0.55 + (1 - lf / 5) * 0.35, isCyan ? [96, 240, 255] : [88, 250, 185]);
+          }
+        }
+      }
+    }
+
+    // Floating bioluminescent firefly spores drifting upward from the meadow
+    for (let f = 0; f < 42; f++) {
+      const fx = ((f * 19.3 + Math.sin(t * 0.7 + f) * 6) % cols + cols) % cols;
+      const fy = rows - 4 - (((t * (4 + (f % 4) * 1.6) + f * 9.7) % (rows * 0.72)));
+      const pulse = 0.55 + 0.45 * Math.sin(t * 3.8 + f * 2.1);
+      plot(fx, fy, 0.95, pulse, f % 2 === 0 ? [180, 255, 230] : [135, 245, 255]);
     }
   }
 

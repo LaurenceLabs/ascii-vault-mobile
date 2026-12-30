@@ -1,4 +1,4 @@
-const CACHE_NAME = "ascii-vault-mobile-v5";
+const CACHE_NAME = "ascii-vault-mobile-v6";
 const ASSETS = [
   "/",
   "/index.html",
