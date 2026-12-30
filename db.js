@@ -104,8 +104,42 @@
 
   async function currentUser() {
     const uid = localStorage.getItem(SESSION_KEY);
-    if (!uid) return null;
-    return idbGet("users", uid);
+    if (uid) {
+      const found = await idbGet("users", uid);
+      if (found) return found;
+    }
+    const all = await idbGetAll("users");
+    if (all.length > 0) {
+      localStorage.setItem(SESSION_KEY, all[0].id);
+      return all[0];
+    }
+    // Open access: seed a clean passwordless local profile automatically
+    const now = new Date().toISOString();
+    const guest = {
+      id: uuid(),
+      name: "Guest",
+      email: null,
+      pinHash: null,
+      passkeyId: null,
+      asciiTemplate: "seraphim",
+      asciiTheme: "realistic",
+      asciiSpeed: 1.0,
+      asciiScale: 1.0,
+      createdAt: now
+    };
+    await idbPut("users", guest);
+    await idbPut("notes", {
+      id: uuid(),
+      userId: guest.id,
+      folderId: null,
+      title: "Welcome to ASCII Vault",
+      content: "# Welcome to ASCII Vault\n\nStart writing right away — no login required.\n\n- Switch between **OneNote**, **Word**, **Sticky**, and **Study Hall** above\n- Customize your **Display Name** and live themes in **Settings**\n\n#welcome",
+      canvasJson: "{}",
+      createdAt: now,
+      updatedAt: now
+    });
+    localStorage.setItem(SESSION_KEY, guest.id);
+    return guest;
   }
 
   async function getAttachmentBlobUrl(attId) {
@@ -124,12 +158,12 @@
     const parts = pathname.split("/").filter(Boolean);
     const bodyJson = typeof options.body === "string" ? JSON.parse(options.body) : null;
 
-    // Auth (private: never expose other profiles)
+    // Open Access Profile Status (No login required)
     if (pathname === "/api/auth/me" && method === "GET") {
       const active = await currentUser();
       return {
-        authenticated: Boolean(active),
-        user: active ? publicUser(active) : null,
+        authenticated: true,
+        user: publicUser(active),
         existingProfiles: []
       };
     }

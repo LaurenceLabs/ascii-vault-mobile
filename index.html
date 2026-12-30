@@ -32,7 +32,6 @@
                 <span class="welcome-roll-item welcome-roll-cta">start taking notes now →</span>
               </span>
             </button>
-            <button id="home-signin-cta" class="signin-cta hidden">Enter your name to sign in</button>
           </div>
         </div>
       </section>
@@ -557,8 +556,8 @@
 
             <div class="settings-card">
               <div class="settings-card-header">
-                <h3>User Profile &amp; Login</h3>
-                <p>Your name is displayed at the bottom center of the 3D ASCII welcome screen whenever you log in.</p>
+                <h3>User Profile</h3>
+                <p>Customize the display name shown at the bottom center of your Home animation and in Study Hall.</p>
               </div>
 
               <form id="profile-settings-form" class="profile-form">
@@ -567,28 +566,9 @@
                   <input id="settings-name-input" type="text" placeholder="Your name" required />
                 </div>
 
-                <div class="form-group">
-                  <label for="settings-email-input">Email Address <span class="muted">(for Email Sign-In)</span></label>
-                  <input id="settings-email-input" type="email" placeholder="you@example.com" />
-                </div>
-
-                <div class="form-group">
-                  <label for="settings-pin-input">Update Password</label>
-                  <div class="password-wrap">
-                    <input id="settings-pin-input" type="password" placeholder="Leave blank to keep current password" />
-                    <button type="button" class="pw-eye-btn" data-toggle-pw="settings-pin-input" aria-label="Show password" title="Show password">👁</button>
-                  </div>
-                </div>
-
-                <div class="faceid-settings-row">
-                  <button type="button" id="enable-faceid-btn" class="secondary-btn">🪪 Enable Face ID / Touch ID</button>
-                  <span id="faceid-status-badge" class="save-badge">Not set up</span>
-                </div>
-
                 <div class="form-actions">
                   <button type="submit" class="primary-btn">Save Profile</button>
                   <button type="button" id="replay-tutorial-btn" class="secondary-btn">? Replay Tutorial</button>
-                  <button type="button" id="logout-btn" class="danger-btn">Sign Out</button>
                 </div>
               </form>
             </div>
@@ -616,48 +596,6 @@
 
   <!-- Hidden Universal File Input (accepts photos, videos, documents, and any file) -->
   <input id="universal-file-input" type="file" multiple class="hidden" />
-
-  <!-- Private Account Sign-In / Create Account + Face ID Modal -->
-  <div id="auth-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="auth-modal-title">
-    <div class="modal-card">
-      <div class="modal-glyph">◈</div>
-      <h2 id="auth-modal-title">Private Vault Sign In</h2>
-      <p class="modal-subtitle">
-        Your Markdown notes and files are locked to your personal account. Sign in with your Name or Email + Password, or use Face ID / Touch ID.
-      </p>
-
-      <div class="auth-mode-tabs">
-        <button type="button" id="auth-tab-signin" class="auth-tab-btn active">Sign In</button>
-        <button type="button" id="auth-tab-register" class="auth-tab-btn">Create Account</button>
-      </div>
-
-      <form id="auth-form" class="auth-form">
-        <div class="form-group">
-          <label for="auth-name-input" id="auth-name-label">Name or Email</label>
-          <input id="auth-name-input" type="text" placeholder="Enter your name or email" required autocomplete="username" />
-        </div>
-        <div class="form-group hidden" id="auth-email-group">
-          <label for="auth-email-input">Email <span class="muted">(optional, lets you sign in with email)</span></label>
-          <input id="auth-email-input" type="email" placeholder="you@example.com" autocomplete="email" />
-        </div>
-        <div class="form-group">
-          <label for="auth-pin-input">Password</label>
-          <div class="password-wrap">
-            <input id="auth-pin-input" type="password" placeholder="Enter your account password" required autocomplete="current-password" />
-            <button type="button" class="pw-eye-btn" data-toggle-pw="auth-pin-input" aria-label="Show password" title="Show password">👁</button>
-          </div>
-        </div>
-        <div id="auth-error" class="form-error hidden"></div>
-        <button type="submit" id="auth-submit-btn" class="primary-btn full-width">Sign In to Vault</button>
-      </form>
-
-      <div class="auth-or-divider"><span>or</span></div>
-
-      <button type="button" id="auth-faceid-btn" class="secondary-btn full-width faceid-btn">
-        🪪 Sign in with Face ID / Touch ID
-      </button>
-    </div>
-  </div>
 
   <!-- Delete Note Confirmation Dialog -->
   <div id="delete-note-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="delete-note-title">

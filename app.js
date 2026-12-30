@@ -517,16 +517,16 @@
     el.saveAppearanceBtn.classList.toggle("hidden", !shouldShow);
   }
 
-  // Apply User Profile & Visual Settings
+  // Apply User Profile & Visual Settings (Open Access — No Login Required)
   function applyUser(user) {
     state.user = user;
     if (user) {
       if (el.userPillName) el.userPillName.textContent = user.name;
       el.welcomePulseText.textContent = `welcome ${user.name}`;
-      el.homeSigninCta.classList.add("hidden");
-      el.settingsNameInput.value = user.name;
+      if (el.homeSigninCta) el.homeSigninCta.classList.add("hidden");
+      if (el.settingsNameInput) el.settingsNameInput.value = user.name;
       if (el.settingsEmailInput) el.settingsEmailInput.value = user.email || "";
-      el.settingsPinInput.value = "";
+      if (el.settingsPinInput) el.settingsPinInput.value = "";
       if (el.faceIdStatusBadge) {
         el.faceIdStatusBadge.classList.toggle("saved", Boolean(user.hasFaceId));
         el.faceIdStatusBadge.textContent = user.hasFaceId ? "✓ Face ID Active" : "Not set up";
@@ -540,9 +540,8 @@
       };
       applyDraftAppearanceToUI(false);
     } else {
-      if (el.userPillName) el.userPillName.textContent = "Sign In";
+      if (el.userPillName) el.userPillName.textContent = "Guest";
       el.welcomePulseText.textContent = "welcome guest";
-      el.homeSigninCta.classList.remove("hidden");
     }
   }
 
@@ -713,14 +712,11 @@
   }
 
   function openAuthModal() {
-    el.authError.classList.add("hidden");
-    setAuthMode("signin");
-    el.authModal.classList.remove("hidden");
-    setTimeout(() => el.authNameInput.focus(), 50);
+    // Login process removed — open access for all users
   }
 
   function closeAuthModal() {
-    el.authModal.classList.add("hidden");
+    if (el.authModal) el.authModal.classList.add("hidden");
   }
 
   // Vault Data Loading
@@ -2224,7 +2220,7 @@
     });
 
     if (el.hudOpenSettings) el.hudOpenSettings.addEventListener("click", () => switchTab("settings"));
-    el.homeSigninCta.addEventListener("click", openAuthModal);
+    if (el.homeSigninCta) el.homeSigninCta.addEventListener("click", openAuthModal);
     if (el.welcomeRollBtn) {
       el.welcomeRollBtn.addEventListener("click", () => {
         if (!state.user) {
@@ -2306,36 +2302,11 @@
     if (el.authFaceIdBtn) el.authFaceIdBtn.addEventListener("click", loginWithFaceId);
     if (el.enableFaceIdBtn) el.enableFaceIdBtn.addEventListener("click", enrollFaceId);
 
-    el.authForm.addEventListener("submit", async (e) => {
-      e.preventDefault();
-      el.authError.classList.add("hidden");
-      try {
-        const endpoint = authMode === "register" ? "/api/auth/register" : "/api/auth/login";
-        const body = authMode === "register"
-          ? {
-              name: el.authNameInput.value,
-              email: el.authEmailInput ? el.authEmailInput.value : "",
-              password: el.authPinInput.value
-            }
-          : {
-              identifier: el.authNameInput.value,
-              password: el.authPinInput.value
-            };
-        const res = await api(endpoint, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(body)
-        });
-        el.authPinInput.value = "";
-        applyUser(res.user);
-        closeAuthModal();
-        await loadVaultData();
-        showToast(authMode === "register" ? `Account created — welcome, ${res.user.name}!` : `Welcome back, ${res.user.name}!`);
-      } catch (err) {
-        el.authError.textContent = err.message;
-        el.authError.classList.remove("hidden");
-      }
-    });
+    if (el.authForm) {
+      el.authForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+      });
+    }
 
     // Notes Drawers, Canvas Scaling & Add Note
     el.centeredAddNoteBtn.addEventListener("click", () => createNewNote());
@@ -2789,26 +2760,20 @@
       });
     }
 
-    el.profileSettingsForm.addEventListener("submit", async (e) => {
-      e.preventDefault();
-      await updateSettings({
-        name: el.settingsNameInput.value,
-        email: el.settingsEmailInput ? el.settingsEmailInput.value : undefined,
-        pin: el.settingsPinInput.value || undefined
+    if (el.profileSettingsForm) {
+      el.profileSettingsForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        await updateSettings({
+          name: el.settingsNameInput ? el.settingsNameInput.value : undefined
+        });
       });
-      el.settingsPinInput.value = "";
-    });
+    }
 
-    el.logoutBtn.addEventListener("click", async () => {
-      await api("/api/auth/logout", { method: "POST" });
-      applyUser(null);
-      state.notes = [];
-      state.folders = [];
-      state.attachments = [];
-      clearOpenCanvas();
-      switchTab("home");
-      openAuthModal();
-    });
+    if (el.logoutBtn) {
+      el.logoutBtn.addEventListener("click", async () => {
+        await api("/api/auth/logout", { method: "POST" });
+      });
+    }
 
     el.mediaCloseBtn.addEventListener("click", () => el.mediaModal.classList.add("hidden"));
     el.mediaModal.addEventListener("click", (e) => {
