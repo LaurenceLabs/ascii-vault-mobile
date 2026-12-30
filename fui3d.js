@@ -67,13 +67,13 @@ const FUI_TEMPLATES = [
 const FUI_ACCENTS = {
   fui_brutalist: [255, 34, 44],
   realistic: [255, 34, 44],
-  crimson: [255, 58, 92],
-  violet: [165, 138, 255],
-  emerald: [48, 232, 158],
-  amber: [255, 186, 52],
-  cyan: [46, 224, 255],
-  cyberpunk90s: [255, 42, 174],
-  fruity90s: [255, 158, 64],
+  crimson: [255, 77, 109],
+  violet: [155, 135, 245],
+  emerald: [46, 229, 157],
+  amber: [246, 185, 59],
+  cyan: [56, 217, 245],
+  cyberpunk90s: [255, 42, 164],
+  fruity90s: [255, 159, 67],
   win95: [0, 212, 212]
 };
 

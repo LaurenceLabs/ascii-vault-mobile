@@ -483,6 +483,7 @@
   function applyDraftAppearanceToUI(isDirty) {
     const { asciiTemplate, asciiTheme, asciiSpeed, asciiScale } = state.draftAppearance;
     document.body.setAttribute("data-theme", asciiTheme);
+    document.body.setAttribute("data-engine", isFuiTemplate(asciiTemplate) ? "fui" : "ascii");
 
     if (isFuiTemplate(asciiTemplate) && state.fuiEngine) {
       if (state.engine) state.engine.stop();
@@ -2044,6 +2045,11 @@
       `;
       btn.addEventListener("click", () => {
         state.draftAppearance.asciiTemplate = tpl.id;
+        // Automatically pair newer Volumetric FUI themes with their matching Red FUI secondary palette
+        // when still on default Realistic, while preserving any custom color the user chose.
+        if (!state.draftAppearance.asciiTheme || state.draftAppearance.asciiTheme === "realistic") {
+          state.draftAppearance.asciiTheme = "fui_brutalist";
+        }
         applyDraftAppearanceToUI(true);
       });
       el.fuiTemplateGrid.appendChild(btn);

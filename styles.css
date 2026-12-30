@@ -8,9 +8,13 @@
   --text-primary: #eceef6;
   --text-secondary: #9aa0b8;
   --text-muted: #686e85;
-  --accent: #9b87f5;
-  --accent-glow: rgba(155, 135, 245, 0.35);
-  --accent-soft: rgba(155, 135, 245, 0.14);
+  --accent: #38bdf8;
+  --accent-rgb: 56, 189, 248;
+  --accent-text: #6cd4ff;
+  --accent-fg: #06131c;
+  --accent-border: rgba(56, 189, 248, 0.36);
+  --accent-glow: rgba(56, 189, 248, 0.34);
+  --accent-soft: rgba(56, 189, 248, 0.13);
   --danger: #f06a6a;
   --radius-sm: 12px;
   --radius-md: 16px;
@@ -22,56 +26,89 @@
   --font-mono: "SF Mono", "JetBrains Mono", "Fira Code", ui-monospace, monospace;
 }
 
+body[data-theme="violet"] {
+  --accent: #9b87f5;
+  --accent-rgb: 155, 135, 245;
+  --accent-text: #b8a7ff;
+  --accent-fg: #0d0e13;
+  --accent-border: rgba(155, 135, 245, 0.4);
+  --accent-glow: rgba(155, 135, 245, 0.36);
+  --accent-soft: rgba(155, 135, 245, 0.14);
+}
+
 body[data-theme="emerald"] {
-  --accent: #3ddc97;
-  --accent-glow: rgba(61, 220, 151, 0.35);
-  --accent-soft: rgba(61, 220, 151, 0.14);
+  --accent: #2ee59d;
+  --accent-rgb: 46, 229, 157;
+  --accent-text: #56f0b4;
+  --accent-fg: #061810;
+  --accent-border: rgba(46, 229, 157, 0.38);
+  --accent-glow: rgba(46, 229, 157, 0.36);
+  --accent-soft: rgba(46, 229, 157, 0.14);
 }
 
 body[data-theme="amber"] {
   --accent: #f6b93b;
-  --accent-glow: rgba(246, 185, 59, 0.35);
+  --accent-rgb: 246, 185, 59;
+  --accent-text: #ffd166;
+  --accent-fg: #1a1103;
+  --accent-border: rgba(246, 185, 59, 0.4);
+  --accent-glow: rgba(246, 185, 59, 0.36);
   --accent-soft: rgba(246, 185, 59, 0.14);
 }
 
 body[data-theme="cyan"] {
   --accent: #38d9f5;
-  --accent-glow: rgba(56, 217, 245, 0.35);
+  --accent-rgb: 56, 217, 245;
+  --accent-text: #6de6ff;
+  --accent-fg: #06151a;
+  --accent-border: rgba(56, 217, 245, 0.4);
+  --accent-glow: rgba(56, 217, 245, 0.36);
   --accent-soft: rgba(56, 217, 245, 0.14);
 }
 
 body[data-theme="crimson"] {
-  --accent: #ff5e7e;
-  --accent-glow: rgba(255, 94, 126, 0.35);
-  --accent-soft: rgba(255, 94, 126, 0.14);
+  --accent: #ff4d6d;
+  --accent-rgb: 255, 77, 109;
+  --accent-text: #ff758f;
+  --accent-fg: #ffffff;
+  --accent-border: rgba(255, 77, 109, 0.42);
+  --accent-glow: rgba(255, 77, 109, 0.38);
+  --accent-soft: rgba(255, 77, 109, 0.15);
 }
 
-/* Industrial Digital Brutalist Memory Core FUI Theme */
-body[data-theme="fui_brutalist"] {
+/* Industrial Digital Brutalist Memory Core FUI Theme (+ Default for All Non-ASCII Volumetric FUI Themes) */
+body[data-theme="fui_brutalist"],
+body[data-engine="fui"][data-theme="realistic"] {
   --bg-root: #050608;
   --bg-surface: #0a0b0e;
   --bg-elevated: #111318;
   --bg-hover: #191c23;
   --border-subtle: rgba(232, 236, 239, 0.14);
-  --border-strong: rgba(255, 34, 44, 0.45);
+  --border-strong: rgba(255, 34, 44, 0.48);
   --text-primary: #eceff2;
-  --text-secondary: #98a0a8;
-  --text-muted: #5c636b;
+  --text-secondary: #a0a8b0;
+  --text-muted: #666e76;
   --accent: #ff222c;
-  --accent-glow: rgba(255, 34, 44, 0.42);
-  --accent-soft: rgba(255, 34, 44, 0.14);
+  --accent-rgb: 255, 34, 44;
+  --accent-text: #ff4750;
+  --accent-fg: #ffffff;
+  --accent-border: rgba(255, 34, 44, 0.42);
+  --accent-glow: rgba(255, 34, 44, 0.44);
+  --accent-soft: rgba(255, 34, 44, 0.15);
 }
 
-body[data-theme="fui_brutalist"] .ascii-stage {
+body[data-theme="fui_brutalist"] .ascii-stage,
+body[data-engine="fui"] .ascii-stage {
   background: #050608;
-  border-color: rgba(232, 236, 239, 0.16);
+  border-color: var(--accent-border);
 }
 
-body[data-theme="fui_brutalist"] .notepad-theme-backdrop {
+body[data-theme="fui_brutalist"] .notepad-theme-backdrop,
+body[data-engine="fui"][data-theme="realistic"] .notepad-theme-backdrop {
   opacity: 0.24;
   background-image:
     radial-gradient(circle, rgba(232, 236, 239, 0.28) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255, 34, 44, 0.22) 1px, transparent 1px);
+    linear-gradient(90deg, rgba(var(--accent-rgb), 0.22) 1px, transparent 1px);
   background-size: 26px 26px, 180px 100%;
 }
 
@@ -82,11 +119,15 @@ body[data-theme="cyberpunk90s"] {
   --bg-elevated: #1c0b3a;
   --bg-hover: #291252;
   --border-subtle: rgba(0, 240, 255, 0.22);
-  --border-strong: rgba(255, 42, 164, 0.45);
+  --border-strong: rgba(255, 42, 164, 0.48);
   --text-primary: #f7f0ff;
   --text-secondary: #b9a4e8;
   --text-muted: #7c67ad;
   --accent: #ff2aa4;
+  --accent-rgb: 255, 42, 164;
+  --accent-text: #00f0ff;
+  --accent-fg: #ffffff;
+  --accent-border: rgba(255, 42, 164, 0.44);
   --accent-glow: rgba(255, 42, 164, 0.48);
   --accent-soft: rgba(255, 42, 164, 0.18);
 }
@@ -103,8 +144,12 @@ body[data-theme="fruity90s"] {
   --text-secondary: #a8d8eb;
   --text-muted: #6ea7bf;
   --accent: #ff9f43;
+  --accent-rgb: 255, 159, 67;
+  --accent-text: #5be8ff;
+  --accent-fg: #170c03;
+  --accent-border: rgba(255, 159, 67, 0.44);
   --accent-glow: rgba(255, 159, 67, 0.45);
-  --accent-soft: rgba(0, 218, 255, 0.18);
+  --accent-soft: rgba(255, 159, 67, 0.16);
 }
 
 /* Classic Windows 95 Theme */
@@ -119,6 +164,10 @@ body[data-theme="win95"] {
   --text-secondary: #2c2c2c;
   --text-muted: #525252;
   --accent: #000080;
+  --accent-rgb: 0, 0, 128;
+  --accent-text: #000080;
+  --accent-fg: #ffffff;
+  --accent-border: #000080;
   --accent-glow: rgba(0, 0, 128, 0.28);
   --accent-soft: rgba(0, 0, 128, 0.14);
   --font-sans: "MS Sans Serif", "Tahoma", "Geneva", -apple-system, sans-serif;
@@ -165,6 +214,23 @@ body[data-theme="win95"] .primary-btn {
   color: #ffffff;
 }
 
+body[data-theme="win95"] .secondary-btn {
+  background: #d2d2d2;
+  color: #111111;
+  border: 2px outset #ffffff;
+}
+
+body[data-theme="win95"] .secondary-btn:hover {
+  background: #000080;
+  color: #ffffff;
+}
+
+body[data-theme="win95"] .onenote-topbar .plus-pill-btn {
+  background: #c0c0c0;
+  color: #000080;
+  border-color: #ffffff;
+}
+
 body[data-theme="win95"] .tab-btn {
   background: rgba(192, 192, 192, 0.85);
   border: 2px outset #ffffff;
@@ -190,6 +256,12 @@ html, body {
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
   overflow: hidden;
+  caret-color: var(--accent);
+}
+
+::selection {
+  background: var(--accent-soft);
+  color: var(--accent-text);
 }
 
 .hidden {
@@ -289,10 +361,10 @@ html, body {
 }
 
 .tab-btn.active {
-  opacity: 0.9;
+  opacity: 0.94;
   background: var(--accent-soft);
   border-color: var(--accent);
-  color: var(--accent);
+  color: var(--accent-text);
   box-shadow: 0 0 18px var(--accent-glow);
 }
 
@@ -424,7 +496,7 @@ html, body {
 }
 
 .welcome-roll-cta {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .welcome-roll-btn:hover .welcome-roll-cta {
@@ -511,7 +583,7 @@ html, body {
   border-radius: 999px;
   border: 1.5px solid var(--accent);
   background: var(--accent-soft);
-  color: var(--accent);
+  color: var(--accent-text);
   font-size: 14px;
   font-weight: 600;
   cursor: pointer;
@@ -521,7 +593,7 @@ html, body {
 
 .plus-pill-btn:hover {
   background: var(--accent);
-  color: #0d0e13;
+  color: var(--accent-fg);
   transform: translateY(-1px);
 }
 
@@ -1142,17 +1214,17 @@ body[data-theme="win95"] .notepad-theme-backdrop {
 
 /* FUI Non-ASCII Telemetry Preview Badge in Settings */
 .fui-settings-card {
-  border-color: rgba(255, 34, 44, 0.28);
+  border-color: var(--accent-border);
 }
 
 .fui-preview-badge {
   height: 68px;
   border-radius: var(--radius-sm);
   background:
-    radial-gradient(circle at 50% 48%, rgba(255, 34, 44, 0.36) 0%, rgba(232, 236, 239, 0.12) 34%, #050608 72%),
+    radial-gradient(circle at 50% 48%, rgba(var(--accent-rgb), 0.36) 0%, rgba(232, 236, 239, 0.12) 34%, #050608 72%),
     radial-gradient(circle, rgba(232, 236, 239, 0.22) 1px, transparent 1px);
   background-size: 100% 100%, 10px 10px;
-  border: 1px solid rgba(232, 236, 239, 0.14);
+  border: 1px solid var(--accent-border);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1160,7 +1232,7 @@ body[data-theme="win95"] .notepad-theme-backdrop {
   font-family: var(--font-mono);
   font-size: 10px;
   letter-spacing: 0.12em;
-  color: #ff2a32;
+  color: var(--accent-text);
 }
 
 .fui-preview-badge span:last-child {
@@ -1762,6 +1834,7 @@ body[data-theme="win95"] .notepad-theme-backdrop {
   font-size: 14px;
   font-weight: 600;
   letter-spacing: 0.02em;
+  color: var(--accent-text);
 }
 
 .sidebar-actions {
@@ -1824,14 +1897,15 @@ body[data-theme="win95"] .notepad-theme-backdrop {
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.08em;
-  color: var(--text-muted);
+  color: var(--accent-text);
 }
 
 .count-pill {
   padding: 2px 8px;
   border-radius: 999px;
-  background: var(--bg-elevated);
-  color: var(--text-secondary);
+  background: var(--accent-soft);
+  border: 1px solid var(--accent-border);
+  color: var(--accent-text);
   font-size: 11px;
 }
 
@@ -2048,6 +2122,7 @@ body[data-theme="win95"] .notepad-theme-backdrop {
 .settings-card-header h3 {
   font-size: 18px;
   margin-bottom: 6px;
+  color: var(--accent-text);
 }
 
 .settings-card-header p {
@@ -2112,7 +2187,7 @@ body[data-theme="win95"] .notepad-theme-backdrop {
   padding: 2px 8px;
   border-radius: 999px;
   background: var(--accent);
-  color: #0d0e13;
+  color: var(--accent-fg);
 }
 
 .template-card-title {
@@ -2139,6 +2214,9 @@ body[data-theme="win95"] .notepad-theme-backdrop {
 }
 
 .theme-swatch {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
   padding: 8px 14px;
   border-radius: 999px;
   border: 1px solid var(--border-subtle);
@@ -2146,18 +2224,50 @@ body[data-theme="win95"] .notepad-theme-backdrop {
   color: var(--text-secondary);
   font-size: 13px;
   cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
+}
+
+.theme-swatch::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--swatch-dot, var(--accent));
+  box-shadow: 0 0 8px var(--swatch-dot, var(--accent));
+  flex-shrink: 0;
+}
+
+.theme-swatch[data-theme-choice="realistic"] { --swatch-dot: #38bdf8; }
+.theme-swatch[data-theme-choice="fui_brutalist"] { --swatch-dot: #ff222c; }
+.theme-swatch[data-theme-choice="cyberpunk90s"] { --swatch-dot: #ff2aa4; }
+.theme-swatch[data-theme-choice="fruity90s"] { --swatch-dot: #ff9f43; }
+.theme-swatch[data-theme-choice="win95"] { --swatch-dot: #00a8a8; }
+.theme-swatch[data-theme-choice="violet"] { --swatch-dot: #9b87f5; }
+.theme-swatch[data-theme-choice="emerald"] { --swatch-dot: #2ee59d; }
+.theme-swatch[data-theme-choice="amber"] { --swatch-dot: #f6b93b; }
+.theme-swatch[data-theme-choice="cyan"] { --swatch-dot: #38d9f5; }
+.theme-swatch[data-theme-choice="crimson"] { --swatch-dot: #ff4d6d; }
+
+.theme-swatch:hover {
+  border-color: var(--accent-border);
+  color: var(--text-primary);
 }
 
 .theme-swatch.active {
   border-color: var(--accent);
   background: var(--accent-soft);
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .form-group {
   display: flex;
   flex-direction: column;
   gap: 8px;
+}
+
+.modal-card h2,
+.modal-card h3 {
+  color: var(--accent-text);
 }
 
 .form-group label {
@@ -2351,8 +2461,9 @@ body[data-theme="win95"] .notepad-theme-backdrop {
 
 .primary-btn {
   background: var(--accent);
-  color: #0d0e13;
+  color: var(--accent-fg);
   font-weight: 600;
+  box-shadow: 0 4px 16px var(--accent-glow);
 }
 
 .primary-btn:hover {
@@ -2360,14 +2471,15 @@ body[data-theme="win95"] .notepad-theme-backdrop {
 }
 
 .secondary-btn {
-  background: var(--bg-elevated);
-  border-color: var(--border-strong);
-  color: var(--text-primary);
+  background: var(--accent-soft);
+  border-color: var(--accent-border);
+  color: var(--accent-text);
 }
 
 .secondary-btn:hover {
   border-color: var(--accent);
-  color: var(--accent);
+  background: var(--accent);
+  color: var(--accent-fg);
 }
 
 .ghost-btn {
@@ -2377,8 +2489,9 @@ body[data-theme="win95"] .notepad-theme-backdrop {
 }
 
 .ghost-btn:hover {
-  color: var(--text-primary);
-  background: var(--bg-elevated);
+  color: var(--accent-text);
+  border-color: var(--accent-border);
+  background: var(--accent-soft);
 }
 
 .danger-btn {
@@ -2685,7 +2798,7 @@ body[data-theme="win95"] .notepad-theme-backdrop {
   border-radius: var(--radius-md);
   background: var(--bg-elevated);
   border: 1px solid var(--accent);
-  color: var(--text-primary);
+  color: var(--accent-text);
   font-size: 13px;
   font-weight: 600;
   display: inline-flex;
@@ -2700,7 +2813,7 @@ body[data-theme="win95"] .notepad-theme-backdrop {
 .floating-save-btn:hover {
   transform: translateY(-2px);
   background: var(--accent);
-  color: #0d0e13;
+  color: var(--accent-fg);
 }
 
 .floating-save-btn.is-saved {
@@ -2718,7 +2831,7 @@ body[data-theme="win95"] .notepad-theme-backdrop {
 }
 
 .floating-save-btn:hover .floating-save-dot {
-  background: #0d0e13;
+  background: var(--accent-fg);
   box-shadow: none;
 }
 

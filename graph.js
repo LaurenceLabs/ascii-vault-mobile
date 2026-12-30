@@ -83,12 +83,14 @@ class ConstellationGraph {
       }
       const angle = (idx / count) * Math.PI * 2;
       const spread = 110 + (idx % 3) * 45;
+      const themeAccent = getComputedStyle(document.body).getPropertyValue("--accent-text").trim() ||
+        getComputedStyle(document.body).getPropertyValue("--accent").trim() || "#6cd4ff";
       return {
         id: note.id,
         title: note.title || "Untitled Note",
         folderId: note.folderId || null,
         folderName: note.folderId ? folderNames.get(note.folderId) || "" : "",
-        color: this.colorMap[colorTag] || "#c7c2ff",
+        color: this.colorMap[colorTag] || themeAccent,
         tags: extractTags(note.content),
         links: extractWikiLinks(note.content),
         x: existing ? existing.x : Math.cos(angle) * spread,
@@ -274,7 +276,8 @@ class ConstellationGraph {
     ctx.translate(viewW * 0.5 + this.pan.x, viewH * 0.5 + this.pan.y);
     ctx.scale(this.zoom, this.zoom);
 
-    // Constellation Edges
+    // Constellation Edges (inherit active theme secondary accent)
+    const accentRgb = getComputedStyle(document.body).getPropertyValue("--accent-rgb").trim() || "56, 189, 248";
     for (const e of this.edges) {
       const highlighted =
         !this.hoveredNode ||
@@ -285,10 +288,10 @@ class ConstellationGraph {
       ctx.beginPath();
       if (e.kind !== "wikilink") {
         ctx.setLineDash([4, 5]);
-        ctx.strokeStyle = highlighted ? "rgba(155, 135, 245, 0.35)" : "rgba(155, 135, 245, 0.08)";
+        ctx.strokeStyle = highlighted ? `rgba(${accentRgb}, 0.38)` : `rgba(${accentRgb}, 0.1)`;
         ctx.lineWidth = 1;
       } else {
-        ctx.strokeStyle = highlighted ? "rgba(195, 185, 255, 0.72)" : "rgba(195, 185, 255, 0.12)";
+        ctx.strokeStyle = highlighted ? `rgba(${accentRgb}, 0.78)` : `rgba(${accentRgb}, 0.16)`;
         ctx.lineWidth = highlighted ? 1.7 : 1;
       }
       ctx.moveTo(e.source.x, e.source.y);
