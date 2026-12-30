@@ -46,6 +46,35 @@ body[data-theme="crimson"] {
   --accent-soft: rgba(255, 94, 126, 0.14);
 }
 
+/* Industrial Digital Brutalist Memory Core FUI Theme */
+body[data-theme="fui_brutalist"] {
+  --bg-root: #050608;
+  --bg-surface: #0a0b0e;
+  --bg-elevated: #111318;
+  --bg-hover: #191c23;
+  --border-subtle: rgba(232, 236, 239, 0.14);
+  --border-strong: rgba(255, 34, 44, 0.45);
+  --text-primary: #eceff2;
+  --text-secondary: #98a0a8;
+  --text-muted: #5c636b;
+  --accent: #ff222c;
+  --accent-glow: rgba(255, 34, 44, 0.42);
+  --accent-soft: rgba(255, 34, 44, 0.14);
+}
+
+body[data-theme="fui_brutalist"] .ascii-stage {
+  background: #050608;
+  border-color: rgba(232, 236, 239, 0.16);
+}
+
+body[data-theme="fui_brutalist"] .notepad-theme-backdrop {
+  opacity: 0.24;
+  background-image:
+    radial-gradient(circle, rgba(232, 236, 239, 0.28) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 34, 44, 0.22) 1px, transparent 1px);
+  background-size: 26px 26px, 180px 100%;
+}
+
 /* 90s Cyberpunk Theme */
 body[data-theme="cyberpunk90s"] {
   --bg-root: #090314;
@@ -873,7 +902,272 @@ body[data-theme="win95"] .notepad-theme-backdrop {
   cursor: cell;
 }
 
-/* Resizable & Alignable On-Canvas Images Layer */
+/* Note Style Switcher (OneNote vs Microsoft Word) & Word Formatting Ribbon */
+.note-style-switch {
+  display: inline-flex;
+  background: var(--bg-root);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  padding: 3px;
+}
+
+.style-btn {
+  padding: 5px 11px;
+  border: none;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.style-btn.active {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.word-ribbon {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  padding: 9px 22px;
+  background: rgba(18, 20, 30, 0.9);
+  border-top: 1px solid var(--border-subtle);
+  border-bottom: 1px solid var(--border-subtle);
+  z-index: 9;
+  flex-shrink: 0;
+}
+
+.ribbon-select {
+  padding: 5px 8px;
+  border-radius: 8px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+  font-size: 12px;
+}
+
+.ribbon-btn {
+  padding: 5px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-elevated);
+  color: var(--text-secondary);
+  font-size: 12px;
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+
+.ribbon-btn:hover,
+.ribbon-btn.active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.ribbon-sep {
+  width: 1px;
+  height: 20px;
+  background: var(--border-subtle);
+  margin: 0 2px;
+}
+
+.ribbon-color {
+  width: 28px;
+  height: 26px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 7px;
+  background: var(--bg-elevated);
+  cursor: pointer;
+  padding: 2px;
+}
+
+/* Word Document 8.5x11 Page Layout */
+.onenote-workspace.word-mode .onenote-canvas-viewport {
+  padding: 28px 24px 64px;
+}
+
+.onenote-workspace.word-mode .onenote-sheet {
+  max-width: 816px;
+  margin: 0 auto;
+  min-height: 1056px;
+  padding: 52px 64px 80px;
+  border-radius: var(--radius-md);
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.42);
+}
+
+.onenote-workspace.word-mode.word-paper-light .onenote-sheet {
+  background: #fdfdfb;
+  color: #181a1f;
+  border-color: rgba(0, 0, 0, 0.12);
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.35);
+}
+
+.onenote-workspace.word-mode.word-paper-light .onenote-title-input,
+.onenote-workspace.word-mode.word-paper-light .onenote-flow-editor,
+.onenote-workspace.word-mode.word-paper-light .onenote-markdown-preview {
+  color: #181a1f;
+}
+
+.onenote-workspace.word-mode.word-paper-light .onenote-title-input::placeholder,
+.onenote-workspace.word-mode.word-paper-light .onenote-flow-editor:empty::before {
+  color: #7c828d;
+}
+
+.onenote-flow-editor {
+  width: 100%;
+  min-height: 62vh;
+  border: none;
+  background: transparent;
+  color: var(--text-primary);
+  padding: 8px 4px 80px;
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 1.75;
+  outline: none;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.onenote-flow-editor:empty::before {
+  content: attr(data-placeholder);
+  color: var(--text-muted);
+  pointer-events: none;
+  white-space: pre-wrap;
+}
+
+.onenote-flow-editor h1 { font-size: 28px; margin: 16px 0 8px; }
+.onenote-flow-editor h2 { font-size: 22px; margin: 14px 0 6px; }
+.onenote-flow-editor h3 { font-size: 18px; margin: 12px 0 6px; }
+.onenote-flow-editor p,
+.onenote-flow-editor div { margin-bottom: 6px; }
+.onenote-flow-editor ul,
+.onenote-flow-editor ol { margin: 8px 0 12px 24px; }
+.onenote-flow-editor hr { border: none; border-top: 1px solid var(--border-strong); margin: 18px 0; }
+.onenote-flow-editor::after { content: ""; display: block; clear: both; }
+
+/* In-Flow Photos With Text (Never On Top of Text) */
+.flow-image-block {
+  position: relative;
+  max-width: 100%;
+  border-radius: 14px;
+  border: 1px solid var(--border-subtle);
+  background: rgba(16, 18, 26, 0.45);
+  overflow: visible;
+  user-select: none;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.flow-image-block.align-center {
+  display: block;
+  clear: both;
+  margin: 18px auto;
+}
+
+.flow-image-block.align-left {
+  float: left;
+  margin: 6px 24px 16px 0;
+}
+
+.flow-image-block.align-right {
+  float: right;
+  margin: 6px 0 16px 24px;
+}
+
+.flow-image-block:hover,
+.flow-image-block.resizing {
+  border-color: var(--accent);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.42), 0 0 16px var(--accent-glow);
+}
+
+.flow-image-block img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 13px;
+  -webkit-user-drag: none;
+}
+
+.flow-image-toolbar {
+  position: absolute;
+  top: -38px;
+  left: 0;
+  right: 0;
+  min-width: 240px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 5px 8px;
+  border-radius: 10px;
+  background: rgba(18, 20, 30, 0.95);
+  backdrop-filter: blur(12px);
+  border: 1px solid var(--border-strong);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.16s ease;
+  z-index: 20;
+}
+
+.flow-image-block:hover .flow-image-toolbar,
+.flow-image-block:focus-within .flow-image-toolbar,
+.flow-image-block.resizing .flow-image-toolbar {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.flow-image-resize {
+  position: absolute;
+  right: -6px;
+  bottom: -6px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--accent);
+  border: 2px solid #0d0e13;
+  cursor: nwse-resize;
+  box-shadow: 0 0 10px var(--accent-glow);
+  opacity: 0;
+  transition: opacity 0.16s ease, transform 0.14s ease;
+}
+
+.flow-image-block:hover .flow-image-resize,
+.flow-image-block.resizing .flow-image-resize {
+  opacity: 1;
+}
+
+/* FUI Non-ASCII Telemetry Preview Badge in Settings */
+.fui-settings-card {
+  border-color: rgba(255, 34, 44, 0.28);
+}
+
+.fui-preview-badge {
+  height: 68px;
+  border-radius: var(--radius-sm);
+  background:
+    radial-gradient(circle at 50% 48%, rgba(255, 34, 44, 0.36) 0%, rgba(232, 236, 239, 0.12) 34%, #050608 72%),
+    radial-gradient(circle, rgba(232, 236, 239, 0.22) 1px, transparent 1px);
+  background-size: 100% 100%, 10px 10px;
+  border: 1px solid rgba(232, 236, 239, 0.14);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 12px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  color: #ff2a32;
+}
+
+.fui-preview-badge span:last-child {
+  color: rgba(232, 236, 239, 0.72);
+}
+
+/* Open Borderless Canvas Viewport */
 .note-images-layer {
   position: absolute;
   inset: 0;

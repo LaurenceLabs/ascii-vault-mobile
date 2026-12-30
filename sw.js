@@ -1,4 +1,4 @@
-const CACHE_NAME = "ascii-vault-mobile-v1";
+const CACHE_NAME = "ascii-vault-mobile-v2";
 const ASSETS = [
   "/",
   "/index.html",
@@ -6,6 +6,7 @@ const ASSETS = [
   "/mobile.css",
   "/db.js",
   "/ascii3d.js",
+  "/fui3d.js",
   "/graph.js",
   "/app.js",
   "/manifest.json",

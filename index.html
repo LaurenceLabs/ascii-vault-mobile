@@ -56,6 +56,11 @@
             </div>
 
             <div class="onenote-bar-right">
+              <div class="note-style-switch" title="Switch between OneNote open canvas and Microsoft Word document page">
+                <button class="style-btn active" data-note-style="onenote">OneNote</button>
+                <button class="style-btn" data-note-style="word">Word</button>
+              </div>
+
               <div class="zoom-control" title="Scale notepad between expansive and closer views">
                 <button id="canvas-zoom-out" class="zoom-step-btn" title="More Expansive">−</button>
                 <input id="canvas-zoom-slider" type="range" min="0.55" max="1.75" step="0.05" value="1.0" aria-label="Notepad Scale" />
@@ -79,10 +84,50 @@
             </div>
           </div>
 
+          <!-- Microsoft Word Style Formatting Ribbon (shown in Word Mode) -->
+          <div id="word-ribbon" class="word-ribbon hidden" role="toolbar" aria-label="Word Formatting Ribbon">
+            <select id="word-font-family" class="ribbon-select" title="Font Family">
+              <option value="sans">Sans (Inter)</option>
+              <option value="serif">Serif (Georgia)</option>
+              <option value="times">Classic (Times)</option>
+              <option value="mono">Mono (Code)</option>
+            </select>
+            <select id="word-font-size" class="ribbon-select" title="Font Size">
+              <option value="2">13px</option>
+              <option value="3" selected>16px</option>
+              <option value="4">18px</option>
+              <option value="5">22px</option>
+              <option value="6">28px</option>
+            </select>
+            <span class="ribbon-sep"></span>
+            <button type="button" class="ribbon-btn" data-cmd="bold" title="Bold (Cmd/Ctrl+B)"><strong>B</strong></button>
+            <button type="button" class="ribbon-btn" data-cmd="italic" title="Italic (Cmd/Ctrl+I)"><em>I</em></button>
+            <button type="button" class="ribbon-btn" data-cmd="underline" title="Underline (Cmd/Ctrl+U)"><u>U</u></button>
+            <button type="button" class="ribbon-btn" data-cmd="strikeThrough" title="Strikethrough"><s>S</s></button>
+            <span class="ribbon-sep"></span>
+            <button type="button" class="ribbon-btn" data-block="P" title="Normal Paragraph">P</button>
+            <button type="button" class="ribbon-btn" data-block="H1" title="Heading 1">H1</button>
+            <button type="button" class="ribbon-btn" data-block="H2" title="Heading 2">H2</button>
+            <button type="button" class="ribbon-btn" data-block="H3" title="Heading 3">H3</button>
+            <span class="ribbon-sep"></span>
+            <button type="button" class="ribbon-btn" data-cmd="justifyLeft" title="Align Left">⇤</button>
+            <button type="button" class="ribbon-btn" data-cmd="justifyCenter" title="Align Center">◫</button>
+            <button type="button" class="ribbon-btn" data-cmd="justifyRight" title="Align Right">⇥</button>
+            <button type="button" class="ribbon-btn" data-cmd="justifyFull" title="Justify">☰</button>
+            <span class="ribbon-sep"></span>
+            <button type="button" class="ribbon-btn" data-cmd="insertUnorderedList" title="Bulleted List">• List</button>
+            <button type="button" class="ribbon-btn" data-cmd="insertOrderedList" title="Numbered List">1. List</button>
+            <button type="button" class="ribbon-btn" data-cmd="insertHorizontalRule" title="Divider Line">―</button>
+            <span class="ribbon-sep"></span>
+            <input type="color" id="word-text-color" class="ribbon-color" value="#eceef6" title="Text Color" />
+            <button type="button" id="word-insert-photo" class="ribbon-btn" title="Insert Photo Inline With Text">🖼 Photo</button>
+            <button type="button" id="word-paper-toggle" class="ribbon-btn" title="Toggle Classic White Paper vs Dark Theme">📄 Paper</button>
+          </div>
+
           <!-- Ambient Semi-Transparent Theme Backdrop Behind Notes -->
           <div class="notepad-theme-backdrop" aria-hidden="true"></div>
 
-          <!-- Open Borderless OneNote-style Notepad Canvas (Right-click for Accessories) -->
+          <!-- Open Borderless OneNote / Word Flow Notepad Canvas (Right-click for Accessories) -->
           <div id="onenote-canvas-viewport" class="onenote-canvas-viewport">
             <div id="note-editor-view" class="onenote-sheet">
               <div class="onenote-title-row">
@@ -90,13 +135,17 @@
                 <input id="note-title-input" class="onenote-title-input" type="text" placeholder="Untitled Note..." />
               </div>
               <div id="editor-panes" class="onenote-panes mode-edit">
-                <textarea id="note-content-input" class="onenote-markdown-input" placeholder="Start writing anywhere in this open notepad...&#10;&#10;• Right-click anywhere on the notepad for Pen, Highlighter, Shapes, Color Coding &amp; Sticky Notes&#10;• Drop photos, videos, PDFs, or any file directly onto the canvas&#10;• Link notes with [[Wiki Links]] or organize with #tags"></textarea>
+                <div
+                  id="note-content-input"
+                  class="onenote-flow-editor"
+                  contenteditable="true"
+                  spellcheck="true"
+                  data-placeholder="Start writing anywhere in this open notepad…&#10;&#10;• Insert photos via 📎 Transfer — they flow right with your text (Wrap Left, Center, Wrap Right &amp; Resize)&#10;• Switch to Word mode above for a classic document page &amp; formatting ribbon&#10;• Tap ✎ Tools (or long-press) for Pen, Highlighter, Shapes, Color Coding &amp; Sticky Notes"
+                ></div>
                 <div id="note-preview-pane" class="onenote-markdown-preview"></div>
               </div>
               <!-- Ink, Highlighter & Shape Overlay Canvas -->
               <canvas id="notepad-ink-canvas" class="notepad-ink-canvas"></canvas>
-              <!-- Resizable & Alignable Images Layer -->
-              <div id="note-images-layer" class="note-images-layer"></div>
               <!-- Draggable Sticky Notes Layer -->
               <div id="sticky-notes-layer" class="sticky-notes-layer"></div>
             </div>
@@ -234,13 +283,21 @@
         </div>
       </section>
 
-      <!-- TAB 3: SETTINGS (3D ASCII Templates, Themes, Profile & Auth) -->
+      <!-- TAB 3: SETTINGS (Volumetric FUI & 3D ASCII Templates, Themes, Profile & Auth) -->
       <section id="tab-settings" class="tab-panel" role="tabpanel">
         <div class="settings-container">
+          <div class="settings-card fui-settings-card">
+            <div class="settings-card-header">
+              <h2>Volumetric FUI Telemetry Themes (Non-ASCII)</h2>
+              <p>Pure 3D LiDAR point-cloud sculptures with diegetic vector rulers, callouts, and live histograms — completely separate from ASCII. Recolor at will using the Color Mode swatches below.</p>
+            </div>
+            <div id="fui-template-grid" class="template-grid"></div>
+          </div>
+
           <div class="settings-card">
             <div class="settings-card-header">
               <h2>3D ASCII Animation Templates</h2>
-              <p>Choose which procedural 3D ASCII animation plays on your Home screen. Changes apply instantly and save to SQLite.</p>
+              <p>Choose which procedural 3D ASCII animation plays on your Home screen. Changes apply instantly and save on-device.</p>
             </div>
             <div id="template-grid" class="template-grid"></div>
           </div>
@@ -249,13 +306,14 @@
             <div class="settings-card">
               <div class="settings-card-header">
                 <h3>Appearance &amp; Motion</h3>
-                <p>Customize the ASCII phosphor color palette and rotation speed.</p>
+                <p>Customize the color theme (works on both Volumetric FUI and 3D ASCII), animation speed, and fit-to-scale size.</p>
               </div>
 
               <div class="form-group">
-                <label>Color Mode &amp; Retro 90s Themes</label>
+                <label>Color Mode &amp; Retro Themes</label>
                 <div id="theme-picker" class="theme-picker">
                   <button class="theme-swatch active" data-theme-choice="realistic">Realistic Color</button>
+                  <button class="theme-swatch" data-theme-choice="fui_brutalist">🩸 Memory Core FUI</button>
                   <button class="theme-swatch" data-theme-choice="cyberpunk90s">🌆 90s Cyberpunk</button>
                   <button class="theme-swatch" data-theme-choice="fruity90s">🍊 90s Fruity</button>
                   <button class="theme-swatch" data-theme-choice="win95">🖥 Windows 95</button>
@@ -468,6 +526,7 @@
 
   <script src="/db.js"></script>
   <script src="/ascii3d.js"></script>
+  <script src="/fui3d.js"></script>
   <script src="/graph.js"></script>
   <script src="/app.js"></script>
   <script>

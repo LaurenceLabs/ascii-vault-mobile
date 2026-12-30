@@ -13,9 +13,12 @@
     activeNoteId: null,
     previousNoteId: null,
     editorMode: "edit",
+    noteStyle: "onenote",
+    wordPaperLight: false,
     canvasScale: 1.0,
     saveTimer: null,
     engine: null,
+    fuiEngine: null,
     graph: null,
     graphOpen: false,
     tutorialStep: 0,
@@ -25,7 +28,7 @@
     activeColorTag: "violet",
     activeStrokeSize: 4,
     lastContextCanvasPos: { x: 140, y: 120 },
-    canvasData: { strokes: [], shapes: [], stickies: [], images: [], colorTag: "" },
+    canvasData: { strokes: [], shapes: [], stickies: [], images: [], noteStyle: "onenote", richHtml: "", colorTag: "" },
     draftAppearance: {
       asciiTemplate: "butterfly",
       asciiTheme: "realistic",
@@ -61,8 +64,8 @@
     canvasZoomSlider: document.getElementById("canvas-zoom-slider"),
     canvasZoomIn: document.getElementById("canvas-zoom-in"),
     canvasZoomLabel: document.getElementById("canvas-zoom-label"),
-    toggleGraphBtn: document.getElementById("toggle-graph-btn"),
     mobileToolsBtn: document.getElementById("mobile-tools-btn"),
+    toggleGraphBtn: document.getElementById("toggle-graph-btn"),
     constellationView: document.getElementById("constellation-view"),
     constellationCanvas: document.getElementById("constellation-canvas"),
     constellationStats: document.getElementById("constellation-stats"),
@@ -84,6 +87,13 @@
     noteColorBadge: document.getElementById("note-color-badge"),
     noteTitleInput: document.getElementById("note-title-input"),
     noteFolderSelect: document.getElementById("note-folder-select"),
+    noteStyleBtns: document.querySelectorAll(".style-btn[data-note-style]"),
+    wordRibbon: document.getElementById("word-ribbon"),
+    wordFontFamily: document.getElementById("word-font-family"),
+    wordFontSize: document.getElementById("word-font-size"),
+    wordTextColor: document.getElementById("word-text-color"),
+    wordInsertPhoto: document.getElementById("word-insert-photo"),
+    wordPaperToggle: document.getElementById("word-paper-toggle"),
     modeBtns: document.querySelectorAll(".mode-btn"),
     editorAttachBtn: document.getElementById("editor-attach-btn"),
     exportNoteBtn: document.getElementById("export-note-btn"),
@@ -94,7 +104,6 @@
     noteContentInput: document.getElementById("note-content-input"),
     notePreviewPane: document.getElementById("note-preview-pane"),
     inkCanvas: document.getElementById("notepad-ink-canvas"),
-    noteImagesLayer: document.getElementById("note-images-layer"),
     stickyNotesLayer: document.getElementById("sticky-notes-layer"),
     contextMenu: document.getElementById("notepad-context-menu"),
     activeToolPill: document.getElementById("active-tool-pill"),
@@ -111,6 +120,7 @@
     noteAttachmentsList: document.getElementById("note-attachments-list"),
 
     // Settings
+    fuiTemplateGrid: document.getElementById("fui-template-grid"),
     templateGrid: document.getElementById("template-grid"),
     themeSwatches: document.querySelectorAll(".theme-swatch"),
     speedSlider: document.getElementById("speed-slider"),
@@ -289,8 +299,8 @@
     },
     {
       tabLabel: "Settings",
-      title: "6. Settings — 14 3D ASCII Themes & Controls",
-      body: "Switch between 14 realistic multi-color 3D ASCII templates (Butterfly, Skull, Face, Neon Skyline, Rocket, Sword, Tesseract, and more), pick Realistic Color or phosphor palettes, tune Animation Speed and Animation Size, and click the floating 'Save Changes' button to save.",
+      title: "6. Settings — Volumetric FUI & 3D ASCII Themes",
+      body: "Switch between the non-ASCII Volumetric LiDAR FUI Telemetry suite (Memory Core, Abyssal Wave, Leviathan Whale, Citadel Tower, Neural Spire, Survey Terrain) and 13 3D ASCII themes, customize colors, tune Speed & Size, and click the floating 'Save Changes' button to save.",
       enter: () => {
         closeVaultDrawerNow();
         closeContextMenu();
@@ -418,8 +428,12 @@
     el.tabPanels.forEach((panel) => {
       panel.classList.toggle("active", panel.id === `tab-${tabName}`);
     });
-    if (tabName === "home" && state.engine) {
-      state.engine.resize();
+    if (tabName === "home") {
+      if (isFuiTemplate(state.draftAppearance.asciiTemplate)) {
+        if (state.fuiEngine) state.fuiEngine.resize();
+      } else if (state.engine) {
+        state.engine.resize();
+      }
     }
     if (tabName !== "notes") {
       hideResumePrompt();
@@ -462,23 +476,43 @@
     }
   }
 
+  function isFuiTemplate(tpl) {
+    return typeof tpl === "string" && tpl.startsWith("fui_");
+  }
+
   function applyDraftAppearanceToUI(isDirty) {
     const { asciiTemplate, asciiTheme, asciiSpeed, asciiScale } = state.draftAppearance;
     document.body.setAttribute("data-theme", asciiTheme);
-    if (state.engine) {
+
+    if (isFuiTemplate(asciiTemplate) && state.fuiEngine) {
+      if (state.engine) state.engine.stop();
+      state.fuiEngine.setTemplate(asciiTemplate);
+      state.fuiEngine.setTheme(asciiTheme);
+      state.fuiEngine.setSpeed(asciiSpeed);
+      state.fuiEngine.setScale(asciiScale);
+      state.fuiEngine.resize();
+      state.fuiEngine.start();
+    } else if (state.engine) {
+      if (state.fuiEngine) state.fuiEngine.stop();
       state.engine.setTemplate(asciiTemplate);
       state.engine.setTheme(asciiTheme);
       state.engine.setSpeed(asciiSpeed);
       state.engine.setScale(asciiScale);
+      state.engine.resize();
+      state.engine.start();
     }
 
-    const tplMeta = window.ASCII_TEMPLATES.find((t) => t.id === asciiTemplate) || window.ASCII_TEMPLATES[0];
+    const tplMeta =
+      (window.FUI_TEMPLATES || []).find((t) => t.id === asciiTemplate) ||
+      window.ASCII_TEMPLATES.find((t) => t.id === asciiTemplate) ||
+      window.ASCII_TEMPLATES[0];
     if (el.hudTemplateLabel) el.hudTemplateLabel.textContent = `Template: ${tplMeta.name}`;
     el.speedSlider.value = String(asciiSpeed);
     el.speedValue.textContent = `${Number(asciiSpeed).toFixed(1)}x`;
     el.sizeSlider.value = String(asciiScale);
     el.sizeValue.textContent = `${Number(asciiScale).toFixed(2)}x`;
 
+    renderFuiTemplateGrid();
     renderTemplateGrid();
     el.themeSwatches.forEach((btn) => {
       btn.classList.toggle("active", btn.dataset.themeChoice === asciiTheme);
@@ -974,10 +1008,12 @@
         shapes: Array.isArray(parsed.shapes) ? parsed.shapes : [],
         stickies: Array.isArray(parsed.stickies) ? parsed.stickies : [],
         images: Array.isArray(parsed.images) ? parsed.images : [],
+        noteStyle: parsed.noteStyle === "word" ? "word" : "onenote",
+        richHtml: typeof parsed.richHtml === "string" ? parsed.richHtml : "",
         colorTag: typeof parsed.colorTag === "string" ? parsed.colorTag : ""
       };
     } catch {
-      return { strokes: [], shapes: [], stickies: [], images: [], colorTag: "" };
+      return { strokes: [], shapes: [], stickies: [], images: [], noteStyle: "onenote", richHtml: "", colorTag: "" };
     }
   }
 
@@ -1084,142 +1120,236 @@
     }
   }
 
-  function computeAlignedImageX(imgItem) {
-    const sheetW = Math.max(el.noteEditorView ? el.noteEditorView.clientWidth : 800, 360);
-    const w = imgItem.width || 320;
-    if (imgItem.align === "left") return 16;
-    if (imgItem.align === "center") return Math.max(16, Math.round((sheetW - w) / 2));
-    if (imgItem.align === "right") return Math.max(16, Math.round(sheetW - w - 16));
-    return imgItem.x || 40;
+  // ---- Sanitized In-Flow Rich Editor (Photos Flow WITH Text, Never On Top) + Word Style ----
+  const SAFE_HTML_TAGS = new Set([
+    "P", "DIV", "BR", "H1", "H2", "H3", "STRONG", "B", "EM", "I", "U", "S", "STRIKE",
+    "UL", "OL", "LI", "BLOCKQUOTE", "PRE", "CODE", "HR", "SPAN", "FONT", "FIGURE", "IMG"
+  ]);
+
+  function sanitizeRichHtml(rawHtml) {
+    const tmp = document.createElement("div");
+    tmp.innerHTML = rawHtml || "";
+
+    const walk = (node) => {
+      const children = Array.from(node.childNodes);
+      for (const child of children) {
+        if (child.nodeType === Node.ELEMENT_NODE) {
+          const tag = child.tagName.toUpperCase();
+          if (!SAFE_HTML_TAGS.has(tag)) {
+            if (["SCRIPT", "STYLE", "IFRAME", "OBJECT", "EMBED"].includes(tag)) {
+              child.remove();
+            } else {
+              const text = document.createTextNode(child.textContent || "");
+              child.replaceWith(text);
+            }
+            continue;
+          }
+          // Strip unsafe attributes & event handlers
+          for (const attr of Array.from(child.attributes)) {
+            const name = attr.name.toLowerCase();
+            const val = attr.value || "";
+            if (name.startsWith("on") || val.toLowerCase().includes("javascript:")) {
+              child.removeAttribute(attr.name);
+              continue;
+            }
+            const allowed = ["class", "style", "src", "alt", "color", "size", "face", "contenteditable", "data-att-id", "data-name", "data-align", "data-width"];
+            if (!allowed.includes(name)) child.removeAttribute(attr.name);
+          }
+          // Remove transient UI toolbars before storage
+          if (child.classList.contains("flow-image-toolbar") || child.classList.contains("flow-image-resize")) {
+            child.remove();
+            continue;
+          }
+          walk(child);
+        }
+      }
+    };
+    walk(tmp);
+    return tmp.innerHTML;
+  }
+
+  function getEditorPlainText() {
+    if (!el.noteContentInput) return "";
+    const clone = el.noteContentInput.cloneNode(true);
+    clone.querySelectorAll(".flow-image-toolbar, .flow-image-resize").forEach((n) => n.remove());
+    return (clone.innerText || clone.textContent || "").replace(/\u00A0/g, " ");
+  }
+
+  function getEditorCleanHtml() {
+    if (!el.noteContentInput) return "";
+    const clone = el.noteContentInput.cloneNode(true);
+    clone.querySelectorAll(".flow-image-toolbar, .flow-image-resize").forEach((n) => n.remove());
+    return sanitizeRichHtml(clone.innerHTML);
+  }
+
+  function buildFlowImageElement(attId, name, align = "center", width = 340) {
+    const safeAlign = ["left", "center", "right"].includes(align) ? align : "center";
+    const safeW = Math.max(120, Math.min(780, Number(width) || 340));
+    const fig = document.createElement("figure");
+    fig.className = `flow-image-block align-${safeAlign}`;
+    fig.setAttribute("contenteditable", "false");
+    fig.dataset.attId = attId;
+    fig.dataset.name = name || "Image";
+    fig.dataset.align = safeAlign;
+    fig.dataset.width = String(safeW);
+    fig.style.width = `${safeW}px`;
+
+    const srcUrl = typeof attachmentFileUrl === "function"
+      ? attachmentFileUrl(attId)
+      : `/api/attachments/${attId}/file`;
+
+    const img = document.createElement("img");
+    img.src = srcUrl;
+    img.alt = name || "Image";
+    img.draggable = false;
+    fig.appendChild(img);
+
+    enhanceFlowImageWidget(fig);
+    return fig;
+  }
+
+  function enhanceFlowImageWidget(fig) {
+    if (!fig || fig.querySelector(".flow-image-toolbar")) return;
+    fig.setAttribute("contenteditable", "false");
+    const attId = fig.dataset.attId || "";
+    const imgEl = fig.querySelector("img");
+    if (imgEl && attId && typeof attachmentFileUrl === "function") {
+      imgEl.src = attachmentFileUrl(attId);
+    }
+
+    const align = fig.dataset.align || (fig.classList.contains("align-left") ? "left" : fig.classList.contains("align-right") ? "right" : "center");
+    const curW = Math.max(120, Math.min(780, parseInt(fig.style.width || fig.dataset.width || "340", 10) || 340));
+    fig.style.width = `${curW}px`;
+    fig.dataset.width = String(curW);
+    fig.dataset.align = align;
+
+    const toolbar = document.createElement("div");
+    toolbar.className = "flow-image-toolbar";
+    toolbar.innerHTML = `
+      <div class="img-tool-group">
+        <button type="button" class="img-tool-btn ${align === "left" ? "active" : ""}" data-align="left" title="Wrap Text Right (Align Left)">⇤ Left</button>
+        <button type="button" class="img-tool-btn ${align === "center" ? "active" : ""}" data-align="center" title="Center Block With Text">◫ Center</button>
+        <button type="button" class="img-tool-btn ${align === "right" ? "active" : ""}" data-align="right" title="Wrap Text Left (Align Right)">Right ⇥</button>
+      </div>
+      <div class="img-tool-group">
+        <button type="button" class="img-tool-btn" data-resize="-60" title="Shrink">−</button>
+        <span class="img-size-readout">${curW}px</span>
+        <button type="button" class="img-tool-btn" data-resize="60" title="Enlarge">+</button>
+        <button type="button" class="img-tool-btn danger" data-remove="1" title="Remove Image">✕</button>
+      </div>
+    `;
+
+    const readout = toolbar.querySelector(".img-size-readout");
+
+    toolbar.querySelectorAll("[data-align]").forEach((btn) => {
+      btn.addEventListener("click", (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        const next = btn.dataset.align;
+        fig.classList.remove("align-left", "align-center", "align-right");
+        fig.classList.add(`align-${next}`);
+        fig.dataset.align = next;
+        toolbar.querySelectorAll("[data-align]").forEach((b) => b.classList.toggle("active", b.dataset.align === next));
+        scheduleSave();
+      });
+    });
+
+    toolbar.querySelectorAll("[data-resize]").forEach((btn) => {
+      btn.addEventListener("click", (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        const w = Math.max(120, Math.min(780, (parseInt(fig.style.width, 10) || 340) + Number(btn.dataset.resize)));
+        fig.style.width = `${w}px`;
+        fig.dataset.width = String(w);
+        if (readout) readout.textContent = `${w}px`;
+        scheduleSave();
+      });
+    });
+
+    toolbar.querySelector("[data-remove]").addEventListener("click", (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      fig.remove();
+      scheduleSave();
+      showToast("Image removed");
+    });
+
+    const handle = document.createElement("div");
+    handle.className = "flow-image-resize";
+    handle.title = "Drag to resize";
+    handle.addEventListener("pointerdown", (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      fig.classList.add("resizing");
+      const startX = e.clientX;
+      const origW = parseInt(fig.style.width, 10) || fig.offsetWidth || 340;
+      const onMove = (ev) => {
+        const dx = (ev.clientX - startX) / state.canvasScale;
+        const nextW = Math.max(120, Math.min(780, Math.round(origW + dx)));
+        fig.style.width = `${nextW}px`;
+        fig.dataset.width = String(nextW);
+        if (readout) readout.textContent = `${nextW}px`;
+      };
+      const onUp = () => {
+        fig.classList.remove("resizing");
+        window.removeEventListener("pointermove", onMove);
+        window.removeEventListener("pointerup", onUp);
+        scheduleSave();
+      };
+      window.addEventListener("pointermove", onMove);
+      window.addEventListener("pointerup", onUp);
+    });
+
+    fig.prepend(toolbar);
+    fig.appendChild(handle);
+  }
+
+  function bindAllFlowImages() {
+    if (!el.noteContentInput) return;
+    el.noteContentInput.querySelectorAll("figure.flow-image-block").forEach((fig) => enhanceFlowImageWidget(fig));
+  }
+
+  function insertFlowImageAtCursor(att) {
+    if (!el.noteContentInput) return;
+    const fig = buildFlowImageElement(att.id, att.originalName, "center", 340);
+    const spacer = document.createElement("p");
+    spacer.innerHTML = "<br>";
+
+    const sel = window.getSelection();
+    if (sel && sel.rangeCount > 0 && el.noteContentInput.contains(sel.anchorNode)) {
+      const range = sel.getRangeAt(0);
+      range.collapse(false);
+      range.insertNode(spacer);
+      range.insertNode(fig);
+      range.setStartAfter(spacer);
+      range.collapse(true);
+      sel.removeAllRanges();
+      sel.addRange(range);
+    } else {
+      el.noteContentInput.appendChild(fig);
+      el.noteContentInput.appendChild(spacer);
+    }
+    syncInkCanvasSize();
+    scheduleSave();
+  }
+
+  function setNoteStyle(style, persist = true) {
+    const next = style === "word" ? "word" : "onenote";
+    state.noteStyle = next;
+    state.canvasData.noteStyle = next;
+    if (el.obsidianDropzone) {
+      el.obsidianDropzone.classList.toggle("word-mode", next === "word");
+    }
+    if (el.wordRibbon) {
+      el.wordRibbon.classList.toggle("hidden", next !== "word");
+    }
+    el.noteStyleBtns.forEach((b) => b.classList.toggle("active", b.dataset.noteStyle === next));
+    if (persist && state.activeNoteId) scheduleSave();
+    setTimeout(syncInkCanvasSize, 40);
   }
 
   function renderCanvasImages() {
-    if (!el.noteImagesLayer) return;
-    el.noteImagesLayer.innerHTML = "";
-    (state.canvasData.images || []).forEach((item) => {
-      const card = document.createElement("div");
-      card.className = "canvas-image-card";
-      const w = Math.max(120, Math.min(920, item.width || 340));
-      const x = computeAlignedImageX(item);
-      const y = Math.max(56, item.y || 140);
-      card.style.width = `${w}px`;
-      card.style.left = `${x}px`;
-      card.style.top = `${y}px`;
-
-      const srcUrl = typeof attachmentFileUrl === "function"
-        ? attachmentFileUrl(item.attachmentId)
-        : `/api/attachments/${item.attachmentId}/file`;
-
-      card.innerHTML = `
-        <div class="canvas-image-toolbar">
-          <div class="img-tool-group">
-            <button type="button" class="img-tool-btn ${item.align === "left" ? "active" : ""}" data-align="left" title="Align Left">⇤ Left</button>
-            <button type="button" class="img-tool-btn ${item.align === "center" ? "active" : ""}" data-align="center" title="Align Center">◫ Center</button>
-            <button type="button" class="img-tool-btn ${item.align === "right" ? "active" : ""}" data-align="right" title="Align Right">Right ⇥</button>
-          </div>
-          <div class="img-tool-group">
-            <button type="button" class="img-tool-btn" data-resize="-60" title="Shrink">−</button>
-            <span class="img-size-readout">${Math.round(w)}px</span>
-            <button type="button" class="img-tool-btn" data-resize="60" title="Enlarge">+</button>
-            <button type="button" class="img-tool-btn danger" data-remove="1" title="Remove Image">✕</button>
-          </div>
-        </div>
-        <img class="canvas-image-el" src="${srcUrl}" alt="${escapeHtml(item.name || "Image")}" draggable="false" />
-        <div class="canvas-image-resize" title="Drag to resize"></div>
-      `;
-
-      card.querySelectorAll("[data-align]").forEach((btn) => {
-        btn.addEventListener("click", (e) => {
-          e.stopPropagation();
-          item.align = btn.dataset.align;
-          item.x = computeAlignedImageX(item);
-          renderCanvasImages();
-          scheduleSave();
-        });
-      });
-
-      card.querySelectorAll("[data-resize]").forEach((btn) => {
-        btn.addEventListener("click", (e) => {
-          e.stopPropagation();
-          item.width = Math.max(120, Math.min(920, (item.width || 340) + Number(btn.dataset.resize)));
-          if (item.align && item.align !== "free") {
-            item.x = computeAlignedImageX(item);
-          }
-          renderCanvasImages();
-          scheduleSave();
-        });
-      });
-
-      card.querySelector("[data-remove]").addEventListener("click", (e) => {
-        e.stopPropagation();
-        state.canvasData.images = state.canvasData.images.filter((im) => im.id !== item.id);
-        renderCanvasImages();
-        scheduleSave();
-        showToast("Image removed from notepad");
-      });
-
-      const startDrag = (e) => {
-        if (e.target.closest("button") || e.target.closest(".canvas-image-resize")) return;
-        e.preventDefault();
-        card.classList.add("dragging");
-        const startX = e.clientX;
-        const startY = e.clientY;
-        const origX = computeAlignedImageX(item);
-        const origY = item.y || 140;
-
-        const onMove = (ev) => {
-          const dx = (ev.clientX - startX) / state.canvasScale;
-          const dy = (ev.clientY - startY) / state.canvasScale;
-          item.align = "free";
-          item.x = Math.max(8, Math.round(origX + dx));
-          item.y = Math.max(56, Math.round(origY + dy));
-          card.style.left = `${item.x}px`;
-          card.style.top = `${item.y}px`;
-        };
-        const onUp = () => {
-          card.classList.remove("dragging");
-          window.removeEventListener("pointermove", onMove);
-          window.removeEventListener("pointerup", onUp);
-          renderCanvasImages();
-          scheduleSave();
-        };
-        window.addEventListener("pointermove", onMove);
-        window.addEventListener("pointerup", onUp);
-      };
-
-      card.querySelector(".canvas-image-toolbar").addEventListener("pointerdown", startDrag);
-      card.querySelector(".canvas-image-el").addEventListener("pointerdown", startDrag);
-
-      const resizeHandle = card.querySelector(".canvas-image-resize");
-      resizeHandle.addEventListener("pointerdown", (e) => {
-        e.preventDefault();
-        e.stopPropagation();
-        card.classList.add("dragging");
-        const startX = e.clientX;
-        const origW = item.width || 340;
-        const readout = card.querySelector(".img-size-readout");
-
-        const onMove = (ev) => {
-          const dx = (ev.clientX - startX) / state.canvasScale;
-          item.width = Math.max(120, Math.min(920, Math.round(origW + dx)));
-          card.style.width = `${item.width}px`;
-          if (item.align && item.align !== "free") {
-            card.style.left = `${computeAlignedImageX(item)}px`;
-          }
-          if (readout) readout.textContent = `${item.width}px`;
-        };
-        const onUp = () => {
-          card.classList.remove("dragging");
-          window.removeEventListener("pointermove", onMove);
-          window.removeEventListener("pointerup", onUp);
-          scheduleSave();
-        };
-        window.addEventListener("pointermove", onMove);
-        window.addEventListener("pointerup", onUp);
-      });
-
-      el.noteImagesLayer.appendChild(card);
-    });
+    bindAllFlowImages();
   }
 
   function renderStickyNotes() {
@@ -1470,8 +1600,6 @@
   }
 
   function autoSizeTextarea() {
-    el.noteContentInput.style.height = "auto";
-    el.noteContentInput.style.height = `${Math.max(520, el.noteContentInput.scrollHeight + 40)}px`;
     syncInkCanvasSize();
   }
 
@@ -1485,14 +1613,13 @@
 
   function clearOpenCanvas() {
     state.activeNoteId = null;
-    state.canvasData = { strokes: [], shapes: [], stickies: [], images: [], colorTag: "" };
+    state.canvasData = { strokes: [], shapes: [], stickies: [], images: [], noteStyle: state.noteStyle, richHtml: "", colorTag: "" };
     el.noteTitleInput.value = "";
-    el.noteContentInput.value = "";
+    el.noteContentInput.innerHTML = "";
     el.notePreviewPane.innerHTML = "";
     updateWordStats("");
     applyNoteColorBadge();
     redrawInkCanvas();
-    renderCanvasImages();
     renderStickyNotes();
     renderNotesList();
     el.backlinksList.innerHTML = `<li class="empty-hint">No linked mentions yet.</li>`;
@@ -1537,17 +1664,30 @@
     hideResumePrompt();
     state.canvasData = parseCanvasJson(note.canvasJson);
     el.noteTitleInput.value = note.title;
-    el.noteContentInput.value = note.content;
+    if (state.canvasData.richHtml) {
+      el.noteContentInput.innerHTML = sanitizeRichHtml(state.canvasData.richHtml);
+    } else {
+      el.noteContentInput.innerText = note.content || "";
+      // Migrate any legacy overlay images cleanly into the text flow
+      if (state.canvasData.images && state.canvasData.images.length > 0) {
+        state.canvasData.images.forEach((im) => {
+          const fig = buildFlowImageElement(im.attachmentId, im.name, im.align === "free" ? "center" : im.align, im.width || 340);
+          el.noteContentInput.appendChild(fig);
+        });
+        state.canvasData.images = [];
+      }
+    }
+    bindAllFlowImages();
+    setNoteStyle(state.canvasData.noteStyle || "onenote", false);
     el.noteFolderSelect.value = note.folderId || "";
     el.saveStatusText.textContent = "Saved to SQLite";
-    updateWordStats(note.content);
+    updateWordStats(getEditorPlainText());
     closeVaultDrawerNow();
     applyNoteColorBadge();
     renderNotesList();
-    renderMarkdownPreview(note.content);
+    renderMarkdownPreview(getEditorPlainText());
     renderInspector(note);
     autoSizeTextarea();
-    renderCanvasImages();
     renderStickyNotes();
     setTimeout(syncInkCanvasSize, 40);
   }
@@ -1558,6 +1698,7 @@
       return;
     }
     if (state.graphOpen) setGraphOpen(false);
+    // Always ensure Write mode + Type tool so the user can immediately type into the new note
     state.editorMode = "edit";
     el.modeBtns.forEach((b) => b.classList.toggle("active", b.dataset.mode === "edit"));
     el.editorPanes.className = "onenote-panes mode-edit";
@@ -1586,6 +1727,10 @@
     clearTimeout(state.saveTimer);
     state.saveTimer = setTimeout(async () => {
       try {
+        const plainText = getEditorPlainText();
+        state.canvasData.richHtml = getEditorCleanHtml();
+        state.canvasData.noteStyle = state.noteStyle;
+
         // Auto-create note on first keystroke if user began writing on an empty open canvas
         if (!state.activeNoteId) {
           const created = await api("/api/notes", {
@@ -1593,7 +1738,7 @@
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
               title: el.noteTitleInput.value.trim() || "Untitled Note",
-              content: el.noteContentInput.value,
+              content: plainText,
               folderId: el.noteFolderSelect.value || null
             })
           });
@@ -1611,7 +1756,7 @@
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             title: el.noteTitleInput.value || "Untitled Note",
-            content: el.noteContentInput.value,
+            content: plainText,
             canvasJson: JSON.stringify(state.canvasData),
             folderId: el.noteFolderSelect.value || null,
             clearFolder: !el.noteFolderSelect.value
@@ -1630,8 +1775,42 @@
     }, 350);
   }
 
-  // Obsidian-style Markdown Renderer (Wikilinks, Tags, Inline Media Embeds)
+  // Obsidian-style Markdown & Rich-Flow Renderer (Wikilinks, Tags, Inline Media Embeds, In-Flow Photos)
   function renderMarkdownPreview(md) {
+    const hasRichFlow = el.noteContentInput && (
+      state.noteStyle === "word" ||
+      el.noteContentInput.querySelector("figure.flow-image-block, h1, h2, h3, b, strong, i, em, u, strike, ul, ol, hr, font, [style]")
+    );
+
+    if (hasRichFlow) {
+      let rich = getEditorCleanHtml();
+      // Preserve [[Wiki Links]] as clickable links inside rich Read view
+      rich = rich.replace(/\[\[([^\]]+)\]\]/g, (_, target) => {
+        const safe = escapeHtml(target);
+        return `<a href="#" class="wikilink" data-wikilink="${safe}">${safe}</a>`;
+      });
+      el.notePreviewPane.innerHTML = rich;
+      el.notePreviewPane.querySelectorAll("figure.flow-image-block img").forEach((imgEl) => {
+        const fig = imgEl.closest("figure");
+        if (fig && fig.dataset.attId && typeof attachmentFileUrl === "function") {
+          imgEl.src = attachmentFileUrl(fig.dataset.attId);
+        }
+      });
+      el.notePreviewPane.querySelectorAll(".wikilink").forEach((link) => {
+        link.addEventListener("click", async (e) => {
+          e.preventDefault();
+          const title = link.dataset.wikilink;
+          const found = state.notes.find((n) => n.title.toLowerCase() === title.toLowerCase());
+          if (found) {
+            openNote(found.id);
+          } else {
+            await createNewNote(title, `# ${title}\n\n`);
+          }
+        });
+      });
+      return;
+    }
+
     let html = escapeHtml(md || "");
 
     // Fenced code blocks
@@ -1647,9 +1826,9 @@
         return `<div class="embed-card"><img src="${url}" alt="${name}" loading="lazy" /></div>`;
       }
       if (cat === "video") {
-        return `<div class="embed-card"><video src="${url}" controls playsinline preload="metadata"></video></div>`;
+        return `<div class="embed-card"><video src="${url}" controls preload="metadata"></video></div>`;
       }
-      return `<div class="embed-card"><div class="embed-doc-row"><span>${categoryIcon(cat)} <strong>${name}</strong></span><a class="secondary-btn" href="${dlUrl}" download="${name}">Download</a></div></div>`;
+      return `<div class="embed-card"><div class="embed-doc-row"><span>${categoryIcon(cat)} <strong>${name}</strong></span><a class="secondary-btn" href="${dlUrl}" download>Download</a></div></div>`;
     });
 
     // Wikilinks: [[Note Title]]
@@ -1753,8 +1932,9 @@
     const files = Array.from(fileList || []);
     if (files.length === 0) return;
 
+    // Auto-create a note if user uploads onto a blank canvas so they can keep writing immediately
     if (!state.activeNoteId) {
-      await createNewNote(el.noteTitleInput.value.trim() || "Untitled Note", el.noteContentInput.value || "");
+      await createNewNote(el.noteTitleInput.value.trim() || "Untitled Note", getEditorPlainText() || "");
     }
 
     let uploadedCount = 0;
@@ -1787,32 +1967,20 @@
         if (note) renderInspector(note);
       }
       setActiveTool("type");
-      showToast(`Transferred ${uploadedCount} file${uploadedCount > 1 ? "s" : ""} — hover/tap image to resize or align`);
+      showToast(`Transferred ${uploadedCount} file${uploadedCount > 1 ? "s" : ""} — hover image to resize or align`);
     }
   }
 
   function insertEmbedIntoNote(att) {
     if (att.category === "photo") {
-      if (!Array.isArray(state.canvasData.images)) state.canvasData.images = [];
-      const offset = (state.canvasData.images.length % 5) * 32;
-      state.canvasData.images.push({
-        id: `img-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-        attachmentId: att.id,
-        name: att.originalName,
-        x: 40 + offset,
-        y: 160 + offset,
-        width: 300,
-        align: "center"
-      });
-      renderCanvasImages();
-      scheduleSave();
+      insertFlowImageAtCursor(att);
       return;
     }
     const snippet = `\n![[attachment:${att.id}|${att.originalName}]]\n`;
-    const ta = el.noteContentInput;
-    const pos = ta.selectionStart ?? ta.value.length;
-    ta.value = ta.value.slice(0, pos) + snippet + ta.value.slice(pos);
-    renderMarkdownPreview(ta.value);
+    const p = document.createElement("p");
+    p.textContent = snippet.trim();
+    el.noteContentInput.appendChild(p);
+    renderMarkdownPreview(getEditorPlainText());
     scheduleSave();
   }
 
@@ -1851,6 +2019,35 @@
       `;
     }
     el.mediaModal.classList.remove("hidden");
+  }
+
+  // Settings — Separate Non-ASCII Volumetric FUI Telemetry Cards
+  function renderFuiTemplateGrid() {
+    if (!el.fuiTemplateGrid || !window.FUI_TEMPLATES) return;
+    el.fuiTemplateGrid.innerHTML = "";
+    const activeTpl = state.draftAppearance.asciiTemplate || "seraphim";
+    window.FUI_TEMPLATES.forEach((tpl) => {
+      const isSelected = tpl.id === activeTpl;
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = `template-card ${isSelected ? "active" : ""}`;
+      btn.innerHTML = `
+        <div class="fui-preview-badge">
+          <span>${escapeHtml(tpl.codeLeft)}</span>
+          <span>${escapeHtml(tpl.tag)}</span>
+        </div>
+        <div class="template-card-header">
+          <div class="template-card-title">${escapeHtml(tpl.name)}</div>
+          ${isSelected ? `<span class="template-active-tag">Active</span>` : ""}
+        </div>
+        <div class="template-card-desc">${escapeHtml(tpl.description)}</div>
+      `;
+      btn.addEventListener("click", () => {
+        state.draftAppearance.asciiTemplate = tpl.id;
+        applyDraftAppearanceToUI(true);
+      });
+      el.fuiTemplateGrid.appendChild(btn);
+    });
   }
 
   // Settings — 3D ASCII Template Cards
@@ -2266,16 +2463,83 @@
     el.noteFolderSelect.addEventListener("change", scheduleSave);
     el.noteContentInput.addEventListener("input", () => {
       autoSizeTextarea();
-      updateWordStats(el.noteContentInput.value);
-      renderMarkdownPreview(el.noteContentInput.value);
+      const plain = getEditorPlainText();
+      updateWordStats(plain);
+      renderMarkdownPreview(plain);
       scheduleSave();
     });
+
+    // Note Style Switcher (OneNote vs Microsoft Word) & Word Formatting Ribbon
+    el.noteStyleBtns.forEach((btn) => {
+      btn.addEventListener("click", () => setNoteStyle(btn.dataset.noteStyle, true));
+    });
+
+    if (el.wordRibbon) {
+      el.wordRibbon.querySelectorAll("[data-cmd]").forEach((btn) => {
+        btn.addEventListener("mousedown", (e) => e.preventDefault());
+        btn.addEventListener("click", () => {
+          el.noteContentInput.focus();
+          document.execCommand(btn.dataset.cmd, false, null);
+          scheduleSave();
+        });
+      });
+
+      el.wordRibbon.querySelectorAll("[data-block]").forEach((btn) => {
+        btn.addEventListener("mousedown", (e) => e.preventDefault());
+        btn.addEventListener("click", () => {
+          el.noteContentInput.focus();
+          document.execCommand("formatBlock", false, btn.dataset.block);
+          scheduleSave();
+        });
+      });
+    }
+
+    if (el.wordFontFamily) {
+      el.wordFontFamily.addEventListener("change", () => {
+        const fontMap = {
+          sans: '-apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", sans-serif',
+          serif: 'Georgia, "Iowan Old Style", serif',
+          times: '"Times New Roman", Times, serif',
+          mono: '"SF Mono", "JetBrains Mono", ui-monospace, monospace'
+        };
+        el.noteContentInput.style.fontFamily = fontMap[el.wordFontFamily.value] || fontMap.sans;
+        el.noteContentInput.focus();
+      });
+    }
+
+    if (el.wordFontSize) {
+      el.wordFontSize.addEventListener("change", () => {
+        el.noteContentInput.focus();
+        document.execCommand("fontSize", false, el.wordFontSize.value);
+        scheduleSave();
+      });
+    }
+
+    if (el.wordTextColor) {
+      el.wordTextColor.addEventListener("input", () => {
+        el.noteContentInput.focus();
+        document.execCommand("foreColor", false, el.wordTextColor.value);
+        scheduleSave();
+      });
+    }
+
+    if (el.wordInsertPhoto) {
+      el.wordInsertPhoto.addEventListener("click", triggerUpload);
+    }
+
+    if (el.wordPaperToggle) {
+      el.wordPaperToggle.addEventListener("click", () => {
+        state.wordPaperLight = !state.wordPaperLight;
+        el.obsidianDropzone.classList.toggle("word-paper-light", state.wordPaperLight);
+        el.wordPaperToggle.classList.toggle("active", state.wordPaperLight);
+      });
+    }
 
     if (el.exportNoteBtn) {
       el.exportNoteBtn.addEventListener("click", () => {
         const title = (el.noteTitleInput.value || "Untitled Note").trim();
         const safeName = title.replace(/[^a-z0-9-_ ]/gi, "_").replace(/\s+/g, "-") || "note";
-        const blob = new Blob([el.noteContentInput.value || ""], { type: "text/markdown;charset=utf-8" });
+        const blob = new Blob([getEditorPlainText() || ""], { type: "text/markdown;charset=utf-8" });
         const url = URL.createObjectURL(blob);
         const a = document.createElement("a");
         a.href = url;
@@ -2389,10 +2653,14 @@
   // Bootstrap
   async function init() {
     state.engine = new window.Ascii3DEngine(el.asciiCanvas);
+    if (window.MemoryCoreFUIEngine) {
+      state.fuiEngine = new window.MemoryCoreFUIEngine(el.asciiCanvas);
+    }
     state.engine.start();
     if (el.constellationCanvas && window.ConstellationGraph) {
       state.graph = new window.ConstellationGraph(el.constellationCanvas, (noteId) => openNote(noteId));
     }
+    renderFuiTemplateGrid();
     renderTemplateGrid();
     bindEvents();
 

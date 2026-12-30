@@ -66,8 +66,34 @@ html, body {
   }
 
   .onenote-markdown-input,
+  .onenote-flow-editor,
   .onenote-markdown-preview {
     font-size: 15.5px;
+  }
+
+  .word-ribbon {
+    overflow-x: auto;
+    flex-wrap: nowrap;
+    -webkit-overflow-scrolling: touch;
+    padding: 8px 10px;
+  }
+
+  .onenote-workspace.word-mode .onenote-canvas-viewport {
+    padding: 16px 10px 64px;
+  }
+
+  .onenote-workspace.word-mode .onenote-sheet {
+    padding: 24px 18px 48px;
+    border-radius: 6px;
+  }
+
+  .flow-image-block {
+    max-width: 100%;
+  }
+
+  .flow-image-block .flow-image-toolbar {
+    opacity: 1;
+    pointer-events: auto;
   }
 
   .left-drawer {
