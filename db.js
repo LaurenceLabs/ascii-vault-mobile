@@ -4,7 +4,7 @@
 
 (() => {
   const DB_NAME = "ascii_vault_mobile_v1";
-  const DB_VERSION = 2;
+  const DB_VERSION = 3;
   const SESSION_KEY = "av_mobile_session_user_id";
 
   let dbPromise = null;
@@ -23,6 +23,7 @@
         if (!db.objectStoreNames.contains("study_rooms")) db.createObjectStore("study_rooms", { keyPath: "id" });
         if (!db.objectStoreNames.contains("study_members")) db.createObjectStore("study_members", { keyPath: "key" });
         if (!db.objectStoreNames.contains("study_messages")) db.createObjectStore("study_messages", { keyPath: "id" });
+        if (!db.objectStoreNames.contains("quick_stickies")) db.createObjectStore("quick_stickies", { keyPath: "id" });
       };
       req.onsuccess = () => resolve(req.result);
       req.onerror = () => reject(req.error);
@@ -535,6 +536,59 @@
         const body = (bodyJson?.body || "").trim();
         if (!body && !bodyJson?.sharedNoteTitle) throw new Error("Message cannot be empty.");
         return addStudyMsg(roomId, user, body, bodyJson?.sharedNoteTitle || null, bodyJson?.sharedNoteContent || null);
+      }
+    }
+
+    // Quick Sticky Notes (Native iOS-Style Temporary Scratchpad Cards)
+    const validStickyColors = new Set(["yellow", "coral", "mint", "sky", "lavender", "slate"]);
+    if (pathname === "/api/stickies") {
+      if (method === "GET") {
+        const all = (await idbGetAll("quick_stickies")).filter((s) => s.userId === user.id);
+        return all.sort((a, b) => (Number(Boolean(b.pinned)) - Number(Boolean(a.pinned))) || b.updatedAt.localeCompare(a.updatedAt));
+      }
+      if (method === "POST") {
+        const now = new Date().toISOString();
+        const sticky = {
+          id: uuid(),
+          userId: user.id,
+          title: (bodyJson?.title || "").trim(),
+          body: bodyJson?.body || "",
+          color: validStickyColors.has(bodyJson?.color) ? bodyJson.color : "yellow",
+          pinned: Boolean(bodyJson?.pinned),
+          createdAt: now,
+          updatedAt: now
+        };
+        await idbPut("quick_stickies", sticky);
+        return sticky;
+      }
+      if (method === "DELETE") {
+        const all = (await idbGetAll("quick_stickies")).filter((s) => s.userId === user.id && !s.pinned);
+        await Promise.all(all.map((s) => idbDelete("quick_stickies", s.id)));
+        return { ok: true };
+      }
+    }
+
+    if (parts.length === 3 && parts[0] === "api" && parts[1] === "stickies") {
+      const id = parts[2];
+      const existing = await idbGet("quick_stickies", id);
+      if (method === "PUT") {
+        if (!existing || existing.userId !== user.id) throw new Error("Sticky note not found.");
+        const updated = {
+          ...existing,
+          title: bodyJson?.title !== undefined ? bodyJson.title : existing.title,
+          body: bodyJson?.body !== undefined ? bodyJson.body : existing.body,
+          color: validStickyColors.has(bodyJson?.color) ? bodyJson.color : existing.color,
+          pinned: bodyJson?.pinned !== undefined ? Boolean(bodyJson.pinned) : existing.pinned,
+          updatedAt: new Date().toISOString()
+        };
+        await idbPut("quick_stickies", updated);
+        return updated;
+      }
+      if (method === "DELETE") {
+        if (existing && existing.userId === user.id) {
+          await idbDelete("quick_stickies", id);
+        }
+        return { ok: true };
       }
     }
 

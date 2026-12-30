@@ -25,6 +25,7 @@
     engine: null,
     fuiEngine: null,
     graph: null,
+    quickStickies: null,
     studyHall: null,
     graphOpen: false,
     tutorialStep: 0,
@@ -1405,19 +1406,24 @@
   }
 
   function setNoteStyle(style, persist = true) {
-    const isStudyHall = style === "studyhall";
-    if (isStudyHall) {
+    if (style === "studyhall" || style === "sticky") {
       if (!state.user) {
         openAuthModal();
         return;
       }
       if (state.graphOpen) setGraphOpen(false);
-      state.noteStyle = "studyhall";
+      state.noteStyle = style;
       if (el.obsidianDropzone) el.obsidianDropzone.classList.remove("word-mode");
       if (el.wordRibbon) el.wordRibbon.classList.add("hidden");
       if (el.canvasViewport) el.canvasViewport.classList.add("hidden");
-      el.noteStyleBtns.forEach((b) => b.classList.toggle("active", b.dataset.noteStyle === "studyhall"));
-      if (state.studyHall) state.studyHall.open();
+      el.noteStyleBtns.forEach((b) => b.classList.toggle("active", b.dataset.noteStyle === style));
+      if (style === "studyhall") {
+        if (state.quickStickies) state.quickStickies.close();
+        if (state.studyHall) state.studyHall.open();
+      } else {
+        if (state.studyHall) state.studyHall.close();
+        if (state.quickStickies) state.quickStickies.open();
+      }
       return;
     }
 
@@ -1425,6 +1431,7 @@
     state.noteStyle = next;
     state.canvasData.noteStyle = next;
     if (state.studyHall) state.studyHall.close();
+    if (state.quickStickies) state.quickStickies.close();
     if (el.canvasViewport && !state.graphOpen) el.canvasViewport.classList.remove("hidden");
     if (el.obsidianDropzone) {
       el.obsidianDropzone.classList.toggle("word-mode", next === "word");
@@ -2822,6 +2829,19 @@
     }
     if (el.constellationCanvas && window.ConstellationGraph) {
       state.graph = new window.ConstellationGraph(el.constellationCanvas, (noteId) => openNote(noteId));
+    }
+    if (window.QuickStickyController) {
+      state.quickStickies = new window.QuickStickyController({
+        api,
+        getUser: () => state.user,
+        showToast,
+        escapeHtml,
+        onPromoteToVault: async (title, content) => {
+          await createNewNote(title, content || "");
+          setNoteStyle("onenote", true);
+          showToast(`Moved "${title}" into your permanent Vault!`);
+        }
+      });
     }
     if (window.StudyHallController) {
       state.studyHall = new window.StudyHallController({

@@ -60,9 +60,10 @@
             </div>
 
             <div class="onenote-bar-right">
-              <div class="note-style-switch" title="Switch between OneNote canvas, Word page, and Teams/Slack Study Hall">
+              <div class="note-style-switch" title="Switch between OneNote canvas, Word page, iOS Quick Sticky Notes, and Study Hall">
                 <button class="style-btn active" data-note-style="onenote">OneNote</button>
                 <button class="style-btn" data-note-style="word">Word</button>
+                <button class="style-btn" data-note-style="sticky">Sticky</button>
                 <button class="style-btn" data-note-style="studyhall">Study Hall</button>
               </div>
 
@@ -168,6 +169,65 @@
               <span>Solid line: [[Wiki Link]]</span>
               <span>Dashed line: Shared #tag / Folder</span>
               <span>Click any star to open note</span>
+            </div>
+          </div>
+
+          <!-- Native iOS-Style Quick Sticky Notes Board (Temporary Messages) -->
+          <div id="quick-sticky-view" class="quick-sticky-view hidden" aria-label="Quick Sticky Notes">
+            <div class="qs-shell">
+              <div class="qs-header">
+                <div class="qs-header-title">
+                  <h2>Quick Sticky Notes</h2>
+                  <span id="qs-count-label" class="qs-subtitle">0 sticky notes · 0 temporary</span>
+                </div>
+                <div class="qs-header-controls">
+                  <div class="qs-filter-pills" role="tablist">
+                    <button type="button" class="qs-filter-btn active" data-qs-filter="all">All</button>
+                    <button type="button" class="qs-filter-btn" data-qs-filter="pinned">📌 Pinned</button>
+                    <button type="button" class="qs-filter-btn" data-qs-filter="temp">Temporary</button>
+                  </div>
+                  <button type="button" id="qs-clear-temp-btn" class="danger-btn compact-btn" title="Delete all unpinned temporary stickies">
+                    🗑 Clear Temporary
+                  </button>
+                </div>
+              </div>
+
+              <form id="qs-compose-form" class="qs-compose-card">
+                <input id="qs-compose-title" class="qs-compose-title" type="text" placeholder="Quick title (optional)…" autocomplete="off" />
+                <textarea id="qs-compose-body" class="qs-compose-body" rows="2" placeholder="Jot down a temporary message, reminder, link, or scratchpad thought… (Cmd/Ctrl+Enter to add)"></textarea>
+                <div class="qs-compose-footer">
+                  <div class="qs-color-picker" aria-label="Sticky Note Color">
+                    <button type="button" class="ios-sticky-dot active" data-qs-color="yellow" style="--dot:#f7d454" title="Yellow"></button>
+                    <button type="button" class="ios-sticky-dot" data-qs-color="coral" style="--dot:#ff7e8b" title="Coral"></button>
+                    <button type="button" class="ios-sticky-dot" data-qs-color="mint" style="--dot:#5ee6a8" title="Mint"></button>
+                    <button type="button" class="ios-sticky-dot" data-qs-color="sky" style="--dot:#66c7ff" title="Sky"></button>
+                    <button type="button" class="ios-sticky-dot" data-qs-color="lavender" style="--dot:#b89bff" title="Lavender"></button>
+                    <button type="button" class="ios-sticky-dot" data-qs-color="slate" style="--dot:#94a3b8" title="Graphite"></button>
+                  </div>
+                  <button type="submit" class="primary-btn compact-btn">＋ Add Sticky</button>
+                </div>
+              </form>
+
+              <section id="qs-pinned-section" class="qs-section hidden">
+                <div class="qs-section-head">Pinned</div>
+                <div id="qs-pinned-grid" class="qs-grid"></div>
+              </section>
+
+              <section id="qs-temp-section" class="qs-section hidden">
+                <div class="qs-section-head">Temporary Notes</div>
+                <div id="qs-temp-grid" class="qs-grid"></div>
+              </section>
+
+              <div id="qs-empty-state" class="qs-empty-state">
+                <div class="qs-empty-glyph">🗒</div>
+                <p><strong>No temporary sticky notes yet</strong></p>
+                <span>Write a quick message above — keep it here as long as you need, move it to your Vault anytime, or delete it with one tap.</span>
+              </div>
+            </div>
+
+            <div id="qs-undo-bar" class="qs-undo-bar hidden" role="status" aria-live="polite">
+              <span id="qs-undo-text">Sticky deleted</span>
+              <button type="button" id="qs-undo-btn" class="primary-btn compact-btn">Undo</button>
             </div>
           </div>
 
@@ -682,6 +742,7 @@
   <script src="/ascii3d.js"></script>
   <script src="/fui3d.js"></script>
   <script src="/graph.js"></script>
+  <script src="/stickynotes.js"></script>
   <script src="/studyhall.js"></script>
   <script src="/app.js"></script>
   <script>
