@@ -314,27 +314,31 @@ html, body {
   background: rgba(255, 255, 255, 0.28);
 }
 
-/* Outer Shell with Horizontal & Vertical Padding */
+/* Outer Shell with Horizontal & Vertical Padding (100dvh fits mobile Safari/Chrome cleanly) */
 .app-shell {
   display: flex;
   flex-direction: column;
   height: 100vh;
-  padding: var(--pad-y) var(--pad-x) 74px;
+  height: 100dvh;
+  padding: var(--pad-y) var(--pad-x) 78px;
   gap: 12px;
 }
 
-/* Sticky Bottom Separate Tabs — No Surrounding Black Box, Subtle Non-Distracting Opacity */
+/* Discord-Style Always-Visible Bottom Navigation Bar (All Tabs Clearly Visible on Desktop & Mobile) */
 .bottom-nav {
   position: fixed;
-  bottom: 18px;
+  bottom: 14px;
   left: 50%;
   transform: translateX(-50%);
   display: flex;
   align-items: center;
-  gap: 14px;
-  background: transparent;
-  border: none;
-  padding: 0;
+  gap: 8px;
+  background: rgba(12, 14, 20, 0.86);
+  backdrop-filter: blur(18px);
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  padding: 6px 8px;
+  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.46);
   z-index: 60;
 }
 
@@ -342,18 +346,19 @@ html, body {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 0;
-  padding: 10px 14px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  gap: 7px;
+  min-height: 40px;
+  padding: 8px 16px;
+  border: 1px solid transparent;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.06);
-  backdrop-filter: blur(14px);
+  background: transparent;
   color: var(--text-secondary);
-  font-size: 13.5px;
-  font-weight: 500;
+  font-size: 13px;
+  font-weight: 600;
   cursor: pointer;
-  opacity: 0.68;
-  transition: opacity 0.2s ease, background 0.2s ease, border-color 0.2s ease, color 0.2s ease, transform 0.16s ease, padding 0.22s ease, gap 0.22s ease;
+  opacity: 0.92;
+  white-space: nowrap;
+  transition: opacity 0.18s ease, background 0.18s ease, border-color 0.18s ease, color 0.18s ease, transform 0.14s ease;
 }
 
 .tab-icon {
@@ -363,36 +368,27 @@ html, body {
 
 .tab-label {
   display: inline-block;
-  max-width: 0;
-  opacity: 0;
-  overflow: hidden;
+  max-width: none;
+  opacity: 1;
+  overflow: visible;
   white-space: nowrap;
-  transition: max-width 0.24s ease, opacity 0.2s ease;
 }
 
 .tab-btn:hover,
 .tab-btn:focus-visible {
   opacity: 1;
-  gap: 8px;
-  padding: 10px 18px;
   color: var(--text-primary);
-  background: rgba(255, 255, 255, 0.12);
-  border-color: rgba(255, 255, 255, 0.24);
+  background: rgba(255, 255, 255, 0.08);
+  border-color: var(--border-subtle);
   transform: translateY(-1px);
 }
 
-.tab-btn:hover .tab-label,
-.tab-btn:focus-visible .tab-label {
-  max-width: 90px;
-  opacity: 1;
-}
-
 .tab-btn.active {
-  opacity: 0.94;
+  opacity: 1;
   background: var(--accent-soft);
   border-color: var(--accent);
   color: var(--accent-text);
-  box-shadow: 0 0 18px var(--accent-glow);
+  box-shadow: 0 0 16px var(--accent-glow);
 }
 
 /* Main Workspace & Home ↔ Settings Animated Side-by-Side Sequence */
@@ -4790,38 +4786,197 @@ body[data-theme="win95"] .ios-sticky-body {
   gap: 6px;
 }
 
+/* Always-Visible Discord Stage Switcher Bar + Responsive Drawers */
+.dc-drawer-toggle {
+  display: none !important;
+}
+
+.dc-stage-nav-strip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border-bottom: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.dc-stage-pill {
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-elevated);
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: all 0.14s ease;
+}
+
+.dc-stage-pill:hover {
+  border-color: var(--accent-border);
+  color: var(--text-primary);
+}
+
+.dc-stage-pill.active {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent-text);
+}
+
+.dc-drawer-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(4, 5, 8, 0.65);
+  backdrop-filter: blur(4px);
+  z-index: 24;
+}
+
 @media (max-width: 1120px) {
   .study-hall-view.dc-layout {
-    grid-template-columns: 60px 200px minmax(0, 1fr);
+    grid-template-columns: 60px 206px minmax(0, 1fr);
+    position: relative;
   }
+
   .dc-members-rail {
-    display: none;
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    bottom: 8px;
+    width: min(260px, 82vw);
+    z-index: 30;
+    transform: translateX(calc(100% + 24px));
+    transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+    box-shadow: -12px 0 36px rgba(0, 0, 0, 0.55);
+  }
+
+  .study-hall-view.mobile-members-open .dc-members-rail {
+    transform: translateX(0);
+  }
+
+  #dc-mobile-members-btn {
+    display: inline-flex !important;
   }
 }
 
-@media (max-width: 780px) {
-  .study-hall-view.dc-layout {
+@media (max-width: 900px) {
+  .settings-two-col {
     grid-template-columns: 1fr;
-    grid-template-rows: auto auto minmax(340px, 1fr);
-    overflow-y: auto;
   }
+
+  /* Discord Mobile Full-Screen Stage + Slide-Out Left Server/Channel Drawer */
+  .study-hall-view.dc-layout {
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    padding: 8px;
+    overflow: hidden;
+  }
+
+  .dc-main-stage {
+    flex: 1;
+    width: 100%;
+    min-height: 0;
+  }
+
+  #dc-mobile-channels-btn,
+  #dc-mobile-members-btn {
+    display: inline-flex !important;
+  }
+
+  .dc-guild-rail,
+  .dc-channel-rail {
+    position: absolute;
+    top: 8px;
+    bottom: 8px;
+    z-index: 30;
+    transform: translateX(calc(-100% - 260px));
+    transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
   .dc-guild-rail {
-    flex-direction: row;
+    left: 8px;
+    width: 62px;
+    border-radius: var(--radius-lg) 0 0 var(--radius-lg);
+  }
+
+  .dc-channel-rail {
+    left: 70px;
+    width: min(236px, calc(86vw - 70px));
+    border-radius: 0 var(--radius-lg) var(--radius-lg) 0;
+    box-shadow: 16px 0 40px rgba(0, 0, 0, 0.6);
+  }
+
+  .study-hall-view.mobile-channels-open .dc-guild-rail,
+  .study-hall-view.mobile-channels-open .dc-channel-rail {
+    transform: translateX(0);
+  }
+}
+
+@media (max-width: 760px) {
+  /* Discord Mobile Docked Full-Width Bottom Tab Bar (All 4 Tabs 100% Visible) */
+  .bottom-nav {
+    left: 0;
+    right: 0;
+    bottom: 0;
+    transform: none;
+    border-radius: 18px 18px 0 0;
+    border-left: none;
+    border-right: none;
+    border-bottom: none;
+    padding: 6px 8px max(8px, env(safe-area-inset-bottom));
+    justify-content: space-around;
+    gap: 4px;
+  }
+
+  .bottom-nav .tab-btn {
+    flex: 1;
+    flex-direction: column;
+    gap: 3px;
+    padding: 6px 4px;
+    min-height: 48px;
+    border-radius: 14px;
+    font-size: 11px;
+  }
+
+  .bottom-nav .tab-icon {
+    font-size: 16px;
+  }
+
+  .ascii-studio-search {
+    width: 100%;
+  }
+
+  .settings-card {
+    padding: 18px 16px;
+  }
+
+  .onenote-topbar {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
     padding: 8px 10px;
-    overflow-x: auto;
   }
-  .dc-guild-list {
-    flex-direction: row;
-    width: auto;
+
+  .onenote-bar-right {
+    width: 100%;
+    flex-wrap: wrap;
+    justify-content: space-between;
   }
-  .dc-guild-orb-btn {
-    width: auto;
+
+  .onenote-bar-right .note-style-switch {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 3px;
   }
-  .dc-guild-pill {
-    display: none;
-  }
-  .dc-guild-divider {
-    width: 2px;
-    height: 28px;
+
+  .onenote-bar-right .note-style-switch .style-btn {
+    padding: 7px 4px;
+    font-size: 11.5px;
+    justify-content: center;
   }
 }

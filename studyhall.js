@@ -63,8 +63,13 @@ class StudyHallController {
     this.el = {
       root: document.getElementById("study-hall-view"),
       tabBtnOrb: document.getElementById("studyhall-btn-orb"),
+      navBtnOrb: document.getElementById("nav-studyhall-orb"),
       headerOrb: document.getElementById("dc-header-orb"),
       stageOrb: document.getElementById("dc-stage-orb"),
+      mobileChannelsBtn: document.getElementById("dc-mobile-channels-btn"),
+      mobileMembersBtn: document.getElementById("dc-mobile-members-btn"),
+      drawerBackdrop: document.getElementById("dc-drawer-backdrop"),
+      stagePills: document.querySelectorAll(".dc-stage-pill"),
       roomList: document.getElementById("sh-room-list"),
       createRoomBtn: document.getElementById("sh-create-room-btn"),
       quickAvBtn: document.getElementById("dc-quick-av-btn"),
@@ -266,6 +271,7 @@ class StudyHallController {
 
   initParticleOrbs() {
     this.registerOrbCanvas(this.el.tabBtnOrb, 7, 56);
+    this.registerOrbCanvas(this.el.navBtnOrb, 13, 56);
     this.registerOrbCanvas(this.el.headerOrb, 19, 72);
     this.registerOrbCanvas(this.el.stageOrb, 31, 210);
 
@@ -280,8 +286,8 @@ class StudyHallController {
           this.orbCanvases.delete(canvas);
           return;
         }
-        // Always animate the small tab icon; animate internal orbs when Study Hall is open
-        if (canvas === this.el.tabBtnOrb || this.isOpen) {
+        // Always animate the top-bar & bottom-nav circle icons; animate internal orbs when Study Hall is open
+        if (canvas === this.el.tabBtnOrb || canvas === this.el.navBtnOrb || this.isOpen) {
           this.drawOrb(canvas, data, this.orbAnimTime, accentRgb);
         }
       });
@@ -814,12 +820,21 @@ class StudyHallController {
       .join("\n");
   }
 
+  safeMediaUrl(url) {
+    const raw = String(url || "").trim();
+    if (/^(\/api\/attachments\/[a-z0-9-]+\/file(\?download=1)?|blob:https?:\/\/[^\s"'<>]+)$/i.test(raw)) {
+      return this.escapeHtml(raw);
+    }
+    return "";
+  }
+
   renderMessageBodyHtml(rawBody) {
     let html = this.escapeHtml(rawBody || "");
-    // Render shared photos, videos, and files inline just like Discord embeds
+    // Render shared photos, videos, and files inline just like Discord embeds (protocol-validated)
     html = html.replace(/!\[\[studyfile:([a-z0-9-]+)\|([^|\]]+)\|([a-z]+)\]\]/gi, (_, attId, name, cat) => {
-      const url = this.attachmentUrl(attId, false);
-      const dlUrl = this.attachmentUrl(attId, true);
+      const url = this.safeMediaUrl(this.attachmentUrl(attId, false));
+      const dlUrl = this.safeMediaUrl(this.attachmentUrl(attId, true));
+      if (!url) return "";
       if (cat === "photo") {
         return `<div class="dc-media-embed"><img src="${url}" alt="${name}" loading="lazy" /></div>`;
       }
@@ -914,9 +929,25 @@ class StudyHallController {
     }
   }
 
+  closeMobileDrawers() {
+    if (!this.el.root) return;
+    this.el.root.classList.remove("mobile-channels-open", "mobile-members-open");
+    if (this.el.drawerBackdrop) this.el.drawerBackdrop.classList.add("hidden");
+  }
+
+  toggleMobileDrawer(which) {
+    if (!this.el.root) return;
+    const cls = which === "members" ? "mobile-members-open" : "mobile-channels-open";
+    const other = which === "members" ? "mobile-channels-open" : "mobile-members-open";
+    this.el.root.classList.remove(other);
+    const isOpen = this.el.root.classList.toggle(cls);
+    if (this.el.drawerBackdrop) this.el.drawerBackdrop.classList.toggle("hidden", !isOpen);
+  }
+
   setStageMode(mode) {
     const valid = ["chat", "voice", "avtest", "whiteboard", "presenter"];
     this.stageMode = valid.includes(mode) ? mode : "chat";
+    this.closeMobileDrawers();
 
     const titles = {
       chat: ["#", "general-chat"],
@@ -930,6 +961,9 @@ class StudyHallController {
     if (this.el.activeChTitle) this.el.activeChTitle.textContent = title;
 
     this.el.channelBtns.forEach((btn) => btn.classList.toggle("active", btn.dataset.shStage === this.stageMode));
+    if (this.el.stagePills) {
+      this.el.stagePills.forEach((btn) => btn.classList.toggle("active", btn.dataset.shStage === this.stageMode));
+    }
 
     const showVoicePane = this.stageMode === "voice" || this.stageMode === "avtest";
     if (this.el.chatPane) this.el.chatPane.classList.toggle("hidden", this.stageMode !== "chat");
@@ -1138,17 +1172,22 @@ class StudyHallController {
   }
 
   bindEvents() {
-    this.el.channelBtns.forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const mode = btn.dataset.shStage;
-        this.setStageMode(mode);
-        if (mode === "voice" && !this.voiceConnected) {
-          this.ensureLocalMedia({ wantAudio: true, wantVideo: true }).catch((e) => this.showToast(e.message));
-        } else if (mode === "avtest") {
-          this.runAvHardwareTest();
-        }
-      });
-    });
+    const handleStageClick = (btn) => {
+      const mode = btn.dataset.shStage;
+      this.setStageMode(mode);
+      if (mode === "voice" && !this.voiceConnected) {
+        this.ensureLocalMedia({ wantAudio: true, wantVideo: true }).catch((e) => this.showToast(e.message));
+      } else if (mode === "avtest") {
+        this.runAvHardwareTest();
+      }
+    };
+    this.el.channelBtns.forEach((btn) => btn.addEventListener("click", () => handleStageClick(btn)));
+    if (this.el.stagePills) {
+      this.el.stagePills.forEach((btn) => btn.addEventListener("click", () => handleStageClick(btn)));
+    }
+    this.el.mobileChannelsBtn?.addEventListener("click", () => this.toggleMobileDrawer("channels"));
+    this.el.mobileMembersBtn?.addEventListener("click", () => this.toggleMobileDrawer("members"));
+    this.el.drawerBackdrop?.addEventListener("click", () => this.closeMobileDrawers());
 
     if (this.el.quickAvBtn) {
       this.el.quickAvBtn.addEventListener("click", () => this.runAvHardwareTest());

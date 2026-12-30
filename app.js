@@ -458,8 +458,10 @@
     setTimeout(() => resizeActiveHomeEngine(), 460);
   }
 
-  // Tab Switching (with Smooth Side-by-Side Sequence for Home ↔ Settings)
+  // Tab Switching (Discord App-Wide Nav + Smooth Side-by-Side Sequence for Home ↔ Settings)
   function switchTab(tabName) {
+    const isDirectStudyHall = tabName === "studyhall";
+    const resolvedPanelTab = isDirectStudyHall ? "notes" : tabName;
     const prevTab = state.activeTab;
     clearTimeout(state.splitCloseTimer);
     if (el.mainWorkspace) el.mainWorkspace.classList.remove("split-closing");
@@ -471,14 +473,12 @@
       btn.setAttribute("aria-selected", String(active));
     });
 
-    if (tabName === "settings") {
-      // Enter side-by-side preview sequence so user sees Home live next to Settings
+    if (resolvedPanelTab === "settings") {
       el.tabPanels.forEach((panel) => {
         panel.classList.toggle("active", panel.id === "tab-settings");
       });
       syncSettingsSplitPreview();
-    } else if (tabName === "home" && prevTab === "settings" && state.settingsSplitPreview && el.mainWorkspace) {
-      // Smooth reverse sequence: slide Settings out while Home glides back to 100%
+    } else if (resolvedPanelTab === "home" && prevTab === "settings" && state.settingsSplitPreview && el.mainWorkspace) {
       el.mainWorkspace.classList.remove("split-home-settings");
       el.mainWorkspace.classList.add("split-closing");
       if (el.livePreviewPill) el.livePreviewPill.classList.add("hidden");
@@ -498,14 +498,18 @@
       if (el.mainWorkspace) el.mainWorkspace.classList.remove("split-home-settings");
       if (el.livePreviewPill) el.livePreviewPill.classList.add("hidden");
       el.tabPanels.forEach((panel) => {
-        panel.classList.toggle("active", panel.id === `tab-${tabName}`);
+        panel.classList.toggle("active", panel.id === `tab-${resolvedPanelTab}`);
       });
-      if (tabName === "home") {
+      if (resolvedPanelTab === "home") {
         requestAnimationFrame(() => resizeActiveHomeEngine());
+      } else if (isDirectStudyHall) {
+        setNoteStyle("studyhall", false);
+      } else if (resolvedPanelTab === "notes" && state.noteStyle === "studyhall") {
+        setNoteStyle("onenote", false);
       }
     }
 
-    if (tabName !== "notes") {
+    if (resolvedPanelTab !== "notes") {
       hideResumePrompt();
     }
     syncFloatingSaveVisibility();
@@ -1212,11 +1216,20 @@
             }
             continue;
           }
-          // Strip unsafe attributes & event handlers
+          // Strip unsafe attributes, event handlers, untrusted protocols & CSS url()/expression()
           for (const attr of Array.from(child.attributes)) {
             const name = attr.name.toLowerCase();
-            const val = attr.value || "";
-            if (name.startsWith("on") || val.toLowerCase().includes("javascript:")) {
+            const val = (attr.value || "").trim();
+            const lowerVal = val.toLowerCase();
+            if (name.startsWith("on") || lowerVal.includes("javascript:") || lowerVal.includes("vbscript:") || lowerVal.includes("data:text/html")) {
+              child.removeAttribute(attr.name);
+              continue;
+            }
+            if (name === "src" && !/^(\/api\/attachments\/[a-z0-9-]+\/file|blob:https?:\/\/)/i.test(val)) {
+              child.removeAttribute(attr.name);
+              continue;
+            }
+            if (name === "style" && /(url\s*\(|expression\s*\(|@import|behavior\s*:)/i.test(val)) {
               child.removeAttribute(attr.name);
               continue;
             }
@@ -1416,9 +1429,19 @@
       if (style === "studyhall") {
         if (state.quickStickies) state.quickStickies.close();
         if (state.studyHall) state.studyHall.open();
+        el.tabBtns.forEach((b) => {
+          const active = b.dataset.tab === "studyhall";
+          b.classList.toggle("active", active);
+          b.setAttribute("aria-selected", String(active));
+        });
       } else {
         if (state.studyHall) state.studyHall.close();
         if (state.quickStickies) state.quickStickies.open();
+        el.tabBtns.forEach((b) => {
+          const active = b.dataset.tab === "notes";
+          b.classList.toggle("active", active);
+          b.setAttribute("aria-selected", String(active));
+        });
       }
       return;
     }
@@ -1428,6 +1451,14 @@
     state.canvasData.noteStyle = next;
     if (state.studyHall) state.studyHall.close();
     if (state.quickStickies) state.quickStickies.close();
+    if (state.activeTab === "studyhall") {
+      state.activeTab = "notes";
+      el.tabBtns.forEach((b) => {
+        const active = b.dataset.tab === "notes";
+        b.classList.toggle("active", active);
+        b.setAttribute("aria-selected", String(active));
+      });
+    }
     if (el.canvasViewport && !state.graphOpen) el.canvasViewport.classList.remove("hidden");
     if (el.obsidianDropzone) {
       el.obsidianDropzone.classList.toggle("word-mode", next === "word");
