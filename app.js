@@ -2816,6 +2816,11 @@
         getUser: () => state.user,
         showToast,
         escapeHtml,
+        attachmentUrl: attachmentFileUrl,
+        onAttachmentUploaded: (att) => {
+          state.attachments.unshift(att);
+          renderVaultFiles();
+        },
         onImportNote: async (title, content) => {
           await createNewNote(`${title} (Study Copy)`, content || "");
           setNoteStyle("onenote", true);

@@ -59,11 +59,14 @@
             </div>
 
             <div class="onenote-bar-right">
-              <div class="note-style-switch" title="Switch between OneNote canvas, Word page, iOS Quick Sticky Notes, and Study Hall">
+              <div class="note-style-switch" title="Switch between OneNote canvas, Word page, iOS Quick Sticky Notes, and Discord-Style Study Hall">
                 <button class="style-btn active" data-note-style="onenote">OneNote</button>
                 <button class="style-btn" data-note-style="word">Word</button>
                 <button class="style-btn" data-note-style="sticky">Sticky</button>
-                <button class="style-btn" data-note-style="studyhall">Study Hall</button>
+                <button class="style-btn studyhall-style-btn" data-note-style="studyhall">
+                  <canvas id="studyhall-btn-orb" class="sh-mini-orb" width="22" height="22" aria-hidden="true"></canvas>
+                  <span>Study Hall</span>
+                </button>
               </div>
 
               <div class="zoom-control" title="Scale notepad between expansive and closer views">
@@ -230,55 +233,175 @@
             </div>
           </div>
 
-          <!-- Teams / Slack Style Collaborative Study Hall View -->
-          <div id="study-hall-view" class="study-hall-view hidden" aria-label="Study Hall Collaborative Room">
-            <aside class="sh-sidebar">
-              <div class="sh-rail-block">
-                <div class="sh-rail-header">
-                  <span class="section-label">Study Channels</span>
-                  <button type="button" id="sh-create-room-btn" class="icon-btn" title="Create Study Room">＋</button>
+          <!-- Discord-Style Collaborative Study Hall (Voice, Video, AV Test, Chat, Notes & Whiteboard) -->
+          <div id="study-hall-view" class="study-hall-view dc-layout hidden" aria-label="Discord-Style Study Hall">
+            <nav class="dc-guild-rail" aria-label="Study Hall Servers">
+              <div id="sh-room-list" class="dc-guild-list"></div>
+              <div class="dc-guild-divider"></div>
+              <button type="button" id="sh-create-room-btn" class="dc-guild-action" title="Add a New Study Hall (Create Room / AV Test)">
+                <span>＋</span>
+              </button>
+              <button type="button" id="dc-quick-av-btn" class="dc-guild-action" title="Test Video &amp; Audio">
+                <span>🧪</span>
+              </button>
+              <button type="button" id="dc-toggle-join-btn" class="dc-guild-action" title="Join Study Hall by Invite Code">
+                <span>🔑</span>
+              </button>
+            </nav>
+
+            <aside class="dc-channel-rail">
+              <div class="dc-server-header">
+                <div class="dc-server-title-row">
+                  <canvas id="dc-header-orb" class="dc-header-orb" width="28" height="28" aria-hidden="true"></canvas>
+                  <div class="dc-server-title-copy">
+                    <h3 id="sh-room-title">General Study Hall</h3>
+                    <span id="sh-invite-code-pill" class="dc-code-tag">STDY-0000</span>
+                  </div>
                 </div>
-                <div id="sh-room-list" class="sh-room-list"></div>
-                <div class="sh-join-row">
-                  <input id="sh-join-code-input" type="text" placeholder="Join code (STDY-...)" autocomplete="off" />
-                  <button type="button" id="sh-join-room-btn" class="secondary-btn compact-btn">Join</button>
+                <button type="button" id="sh-copy-invite-btn" class="secondary-btn full-width compact-btn">🔗 Copy Invite Link</button>
+                <div id="dc-join-popover" class="sh-join-row hidden">
+                  <input id="sh-join-code-input" type="text" placeholder="Enter code (STDY-...)" autocomplete="off" />
+                  <button type="button" id="sh-join-room-btn" class="primary-btn compact-btn">Join</button>
                 </div>
               </div>
 
-              <div class="sh-rail-block sh-invite-box">
-                <div class="sh-rail-header">
-                  <span class="section-label">Invite Classmates</span>
-                  <span id="sh-invite-code-pill" class="count-pill">STDY-0000</span>
+              <div class="dc-channels-scroll">
+                <div class="dc-cat-label">TEXT CHANNELS</div>
+                <button type="button" class="dc-channel-btn active" data-sh-stage="chat">
+                  <span class="dc-ch-icon">#</span>
+                  <span>general-chat</span>
+                </button>
+                <button type="button" class="dc-channel-btn" data-sh-stage="presenter">
+                  <span class="dc-ch-icon">📄</span>
+                  <span>shared-notes</span>
+                </button>
+                <button type="button" class="dc-channel-btn" data-sh-stage="whiteboard">
+                  <span class="dc-ch-icon">🎨</span>
+                  <span>whiteboard</span>
+                </button>
+
+                <div class="dc-cat-label">VOICE &amp; VIDEO CHANNELS</div>
+                <button type="button" class="dc-channel-btn" data-sh-stage="voice" id="dc-join-voice-channel">
+                  <span class="dc-ch-icon">🔊</span>
+                  <span>Study Voice &amp; Video</span>
+                </button>
+                <div id="dc-voice-occupants" class="dc-voice-occupants hidden">
+                  <div class="dc-voice-occ-row">
+                    <span id="dc-occ-avatar" class="sh-avatar sm">G</span>
+                    <span id="dc-occ-name" class="dc-occ-name">You</span>
+                    <span id="dc-occ-badges" class="dc-occ-badges">LIVE</span>
+                  </div>
                 </div>
-                <button type="button" id="sh-copy-invite-btn" class="primary-btn full-width compact-btn">🔗 Copy Invite Link</button>
-                <div class="sh-join-row">
-                  <input id="sh-invite-input" type="text" placeholder="Name or email..." autocomplete="off" />
-                  <button type="button" id="sh-invite-submit-btn" class="secondary-btn compact-btn">Invite</button>
-                </div>
+                <button type="button" class="dc-channel-btn" data-sh-stage="avtest" id="dc-open-avtest-channel">
+                  <span class="dc-ch-icon">🧪</span>
+                  <span>Mic &amp; Video Test</span>
+                </button>
               </div>
 
-              <div class="sh-rail-block flex-grow">
-                <div class="sh-rail-header">
-                  <span class="section-label">Classmates</span>
-                  <span id="sh-member-count" class="count-pill">1</span>
+              <div class="dc-voice-dock">
+                <div id="dc-voice-status-strip" class="dc-voice-status-strip hidden">
+                  <div class="dc-voice-status-copy">
+                    <span class="dc-voice-conn-label">● Voice &amp; Video Connected</span>
+                    <span id="dc-voice-conn-sub" class="dc-voice-conn-sub">Study Voice &amp; Video</span>
+                  </div>
+                  <button type="button" id="dc-dock-hangup" class="dc-dock-btn danger" title="Disconnect Voice/Video">📞</button>
                 </div>
-                <ul id="sh-member-list" class="sh-member-list"></ul>
+                <div class="dc-user-dock-row">
+                  <span id="dc-self-avatar" class="sh-avatar">G</span>
+                  <div class="dc-self-meta">
+                    <strong id="dc-self-name">Guest</strong>
+                    <span id="dc-self-status">Ready to study</span>
+                  </div>
+                  <div class="dc-dock-actions">
+                    <button type="button" id="dc-dock-mic" class="dc-dock-btn" title="Toggle Microphone">🎙</button>
+                    <button type="button" id="dc-dock-cam" class="dc-dock-btn" title="Toggle Camera">📹</button>
+                    <button type="button" id="dc-dock-screen" class="dc-dock-btn" title="Share Screen">🖥</button>
+                  </div>
+                </div>
               </div>
             </aside>
 
-            <section class="sh-stage">
-              <div class="sh-stage-topbar">
-                <div class="sh-stage-title-wrap">
-                  <h3 id="sh-room-title"># General Study Hall</h3>
-                  <span id="sh-room-meta" class="sh-stage-meta">1 member · Live Whiteboard Ready</span>
+            <section class="dc-main-stage">
+              <div class="dc-stage-header">
+                <div class="dc-stage-header-left">
+                  <span id="dc-active-ch-icon" class="dc-ch-icon">#</span>
+                  <h3 id="dc-active-ch-title">general-chat</h3>
+                  <span id="sh-room-meta" class="sh-stage-meta">1 member · Speak, share video &amp; notes</span>
                 </div>
-                <div class="sh-stage-tabs" role="tablist">
-                  <button type="button" class="sh-stage-tab active" data-sh-stage="whiteboard">🎨 Whiteboard</button>
-                  <button type="button" class="sh-stage-tab" data-sh-stage="presenter">📄 Shared Notes</button>
+                <div class="dc-stage-header-right">
+                  <button type="button" id="dc-header-call-btn" class="secondary-btn compact-btn" title="Join Voice &amp; Video">📹 Join Video</button>
+                  <button type="button" id="dc-header-test-btn" class="ghost-btn compact-btn" title="Test Mic &amp; Camera">🧪 Test AV</button>
                 </div>
               </div>
 
-              <div id="sh-whiteboard-pane" class="sh-whiteboard-pane">
+              <div id="dc-chat-pane" class="dc-chat-pane">
+                <div id="sh-chat-messages" class="dc-chat-messages"></div>
+                <div class="dc-composer-wrap">
+                  <form id="sh-chat-form" class="dc-chat-form">
+                    <button type="button" id="dc-attach-media-btn" class="dc-plus-attach" title="Share Photo, Video, PDF, or Any File">＋</button>
+                    <input id="dc-media-file-input" type="file" multiple class="hidden" />
+                    <input id="sh-chat-input" type="text" placeholder="Message #general-chat — share notes, videos, photos, or files…" autocomplete="off" />
+                    <button type="button" id="sh-chat-share-note" class="secondary-btn compact-btn" title="Share a Note from Your Vault">📄 Share Note</button>
+                    <button type="submit" class="primary-btn compact-btn">Send</button>
+                  </form>
+                </div>
+              </div>
+
+              <div id="dc-voice-pane" class="dc-voice-pane hidden">
+                <div class="dc-video-grid" id="dc-video-grid">
+                  <div id="dc-local-tile" class="dc-video-tile">
+                    <video id="dc-local-video" class="dc-video-el hidden" autoplay playsinline muted></video>
+                    <div id="dc-local-fallback" class="dc-video-fallback">
+                      <canvas id="dc-stage-orb" class="dc-stage-orb" width="120" height="120"></canvas>
+                      <span id="dc-local-fallback-label">Camera Off — Click 📹 Camera or 🧪 Start Test</span>
+                    </div>
+                    <div class="dc-tile-footer">
+                      <span id="dc-local-tile-name" class="dc-tile-name">You</span>
+                      <span id="dc-local-tile-state" class="dc-tile-badge">Standby</span>
+                    </div>
+                  </div>
+
+                  <div id="dc-screen-tile" class="dc-video-tile hidden">
+                    <video id="dc-screen-video" class="dc-video-el" autoplay playsinline muted></video>
+                    <div class="dc-tile-footer">
+                      <span class="dc-tile-name">🖥 Shared Screen</span>
+                      <span class="dc-tile-badge live">LIVE</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div id="dc-av-tester" class="dc-av-tester">
+                  <div class="dc-av-tester-head">
+                    <strong>🧪 Audio &amp; Video Hardware Test</strong>
+                    <span id="dc-av-status-text" class="dc-av-status">Click "Start Cam &amp; Mic Test" to verify your video and audio</span>
+                  </div>
+                  <div class="dc-av-controls-row">
+                    <button type="button" id="dc-start-av-test" class="primary-btn compact-btn">▶ Start Cam &amp; Mic Test</button>
+                    <button type="button" id="dc-record-mic-test" class="secondary-btn compact-btn">🎙 Record 3s Mic Playback</button>
+                    <button type="button" id="dc-speaker-test" class="secondary-btn compact-btn">🔊 Test Speakers</button>
+                    <select id="dc-cam-select" class="ribbon-select" title="Select Camera"></select>
+                    <select id="dc-mic-select" class="ribbon-select" title="Select Microphone"></select>
+                  </div>
+                  <div class="dc-mic-meter-row">
+                    <span class="dc-meter-label">MIC LEVEL</span>
+                    <div class="dc-mic-meter-track">
+                      <div id="dc-mic-meter-fill" class="dc-mic-meter-fill"></div>
+                    </div>
+                    <span id="dc-mic-db" class="dc-meter-db">0%</span>
+                  </div>
+                </div>
+
+                <div class="dc-call-bar">
+                  <button type="button" id="dc-call-mic" class="dc-call-btn" title="Mute / Unmute Mic">🎙</button>
+                  <button type="button" id="dc-call-cam" class="dc-call-btn" title="Turn Camera On / Off">📹</button>
+                  <button type="button" id="dc-call-screen" class="dc-call-btn" title="Share Screen">🖥</button>
+                  <button type="button" id="dc-call-whiteboard" class="dc-call-btn" title="Open Shared Whiteboard">🎨</button>
+                  <button type="button" id="dc-call-notes" class="dc-call-btn" title="Present Shared Note">📄</button>
+                  <button type="button" id="dc-call-leave" class="dc-call-btn danger" title="Leave Voice &amp; Video">📞</button>
+                </div>
+              </div>
+
+              <div id="sh-whiteboard-pane" class="sh-whiteboard-pane hidden">
                 <div class="sh-wb-toolbar">
                   <div class="sh-wb-group">
                     <button type="button" class="ribbon-btn active" data-wb-tool="pen" title="Pen">🖊 Pen</button>
@@ -322,7 +445,7 @@
                   <button type="button" id="sh-stop-present-btn" class="ghost-btn compact-btn hidden">Stop Presenting</button>
                   <button type="button" id="sh-clone-note-btn" class="secondary-btn compact-btn hidden">+ Save Copy to My Vault</button>
                 </div>
-                <div id="sh-presenter-banner" class="sh-presenter-banner">Pick a note above to present it live to your study group.</div>
+                <div id="sh-presenter-banner" class="sh-presenter-banner">Pick any note from your vault above to present it live to your Study Hall.</div>
                 <article class="sh-presenter-sheet">
                   <h2 id="sh-presenter-title">Waiting for Presenter…</h2>
                   <div id="sh-presenter-body" class="sh-presenter-body onenote-markdown-preview"></div>
@@ -330,16 +453,19 @@
               </div>
             </section>
 
-            <aside class="sh-chat-panel">
+            <aside class="dc-members-rail">
               <div class="sh-rail-header">
-                <span class="section-label">Live Study Chat</span>
-                <button type="button" id="sh-chat-share-note" class="secondary-btn compact-btn" title="Drop a Note Card into Chat">📄 Share Note</button>
+                <span class="section-label">ONLINE MEMBERS</span>
+                <span id="sh-member-count" class="count-pill">1</span>
               </div>
-              <div id="sh-chat-messages" class="sh-chat-messages"></div>
-              <form id="sh-chat-form" class="sh-chat-form">
-                <input id="sh-chat-input" type="text" placeholder="Message study group..." autocomplete="off" />
-                <button type="submit" class="primary-btn compact-btn">Send</button>
-              </form>
+              <ul id="sh-member-list" class="sh-member-list"></ul>
+              <div class="dc-invite-footer">
+                <span class="dc-cat-label">INVITE CLASSMATE</span>
+                <div class="sh-join-row">
+                  <input id="sh-invite-input" type="text" placeholder="Name or email…" autocomplete="off" />
+                  <button type="button" id="sh-invite-submit-btn" class="secondary-btn compact-btn">Add</button>
+                </div>
+              </div>
             </aside>
           </div>
 
