@@ -13,6 +13,16 @@ const FUI_TEMPLATES = [
     description: "Tall isometric LiDAR memory monolith with dense silver top slab and cascading anomaly filaments."
   },
   {
+    id: "fui_walk",
+    name: "Pointcloud Walk 010",
+    tag: "52.21°N 21.03°E",
+    codeLeft: "CITY ↔ GARDENS",
+    codeRight: "WALK   010",
+    midLabel: "CANOPY",
+    footLabel: "SCAN-LINE",
+    description: "First-person ethereal LiDAR walk down a glowing scan-line garden path beneath a billowing tree canopy and distant city towers."
+  },
+  {
     id: "fui_wave",
     name: "Abyssal Wave",
     tag: "HYDRO/0042",
@@ -66,6 +76,7 @@ const FUI_TEMPLATES = [
 
 const FUI_ACCENTS = {
   fui_brutalist: [255, 34, 44],
+  ethereal_walk: [216, 228, 200],
   realistic: [255, 34, 44],
   crimson: [255, 77, 109],
   violet: [155, 135, 245],
@@ -508,9 +519,311 @@ class MemoryCoreFUIEngine {
     }
   }
 
+  buildWalkScene() {
+    if (this.walkScene) return this.walkScene;
+    const rand = this.makeRng(522178);
+    const DEPTH = 36;
+
+    // Towering flanking tree trunks, overhanging leafy canopy tunnel & wispy branches
+    const canopy = [];
+    for (let i = 0; i < 2450; i++) {
+      const z = rand() * DEPTH;
+      const side = rand() < 0.5 ? -1 : 1;
+      const layer = rand();
+      let x, y, lum, sz;
+
+      if (layer < 0.22) {
+        // Tree trunks & lower roadside foliage rising along both borders of the path
+        const trunkCluster = Math.floor(rand() * 14) / 14;
+        const zCluster = (trunkCluster * DEPTH + (rand() - 0.5) * 1.1 + DEPTH) % DEPTH;
+        const dist = 2.6 + rand() * 3.4;
+        x = side * dist + (rand() - 0.5) * 0.55;
+        y = 0.2 + rand() * 7.8;
+        lum = 0.28 + rand() * 0.44;
+        sz = 0.75 + rand() * 0.7;
+        canopy.push({ x, y, z: zCluster, lum, sz, warm: rand() < 0.35 });
+        continue;
+      } else if (layer < 0.78) {
+        // Billowing cathedral canopy vault arching overhead around the glowing tunnel opening
+        const ang = (rand() - 0.5) * Math.PI * 1.15; // arch over top + sides
+        const tunnelR = 2.75 + Math.pow(rand(), 0.7) * 5.6;
+        x = Math.sin(ang) * tunnelR * 1.08 + (rand() - 0.5) * 0.85;
+        y = 3.15 + Math.cos(ang) * tunnelR * 0.92 + (rand() - 0.5) * 0.85;
+        // Keep central glowing clearing portal open
+        if (Math.abs(x) < 1.95 && y < 4.5 && y > 0.6) {
+          x += (x >= 0 ? 1 : -1) * (1.8 + rand() * 1.4);
+        }
+        lum = 0.22 + rand() * 0.68;
+        sz = 0.65 + rand() * 0.95;
+      } else {
+        // Soft sunlit inner-tunnel edge leaves catching the radiant clearing glow
+        const ang = (rand() - 0.5) * Math.PI * 0.95;
+        const r = 2.05 + rand() * 1.25;
+        x = Math.sin(ang) * r;
+        y = 2.65 + Math.cos(ang) * r * 0.95;
+        lum = 0.62 + rand() * 0.38;
+        sz = 0.9 + rand() * 0.85;
+      }
+
+      canopy.push({ x, y, z, lum, sz, warm: rand() < 0.48 });
+    }
+
+    // Distant city skyscraper silhouettes peeking through the upper-right canopy gap
+    const skyline = [];
+    const towerSpecs = [
+      { cx: 1.55, w: 0.78, h: 5.2, base: 1.2 },
+      { cx: 2.45, w: 0.92, h: 6.8, base: 1.0 },
+      { cx: 3.45, w: 0.72, h: 5.6, base: 1.2 },
+      { cx: 0.65, w: 0.55, h: 4.1, base: 1.3 },
+      { cx: -2.4, w: 0.65, h: 4.4, base: 1.4 }
+    ];
+    for (const tw of towerSpecs) {
+      for (let i = 0; i < 88; i++) {
+        const u = (rand() - 0.5) * tw.w;
+        const v = tw.base + rand() * tw.h;
+        // Crisp architectural window grid dots + vertical edges
+        const isEdge = Math.abs(u) > tw.w * 0.42 || rand() < 0.25;
+        skyline.push({
+          x: tw.cx + u,
+          y: v,
+          z: 33.5 + (rand() - 0.5) * 1.6,
+          lum: isEdge ? 0.52 + rand() * 0.38 : 0.24 + rand() * 0.36,
+          sz: isEdge ? 1.1 : 0.75
+        });
+      }
+    }
+
+    // Floating ethereal dust motes drifting lazily through the dark foreground
+    const motes = [];
+    for (let i = 0; i < 145; i++) {
+      motes.push({
+        x: (rand() - 0.5) * 13.5,
+        y: 0.3 + rand() * 8.6,
+        z: rand() * DEPTH,
+        phase: rand() * Math.PI * 2,
+        drift: 0.2 + rand() * 0.55,
+        sz: 0.95 + rand() * 1.45,
+        lum: 0.48 + rand() * 0.52
+      });
+    }
+
+    this.walkScene = { DEPTH, canopy, skyline, motes };
+    return this.walkScene;
+  }
+
+  renderPointcloudWalk() {
+    const { ctx, viewW: W, viewH: H, time: t } = this;
+    const scene = this.buildWalkScene();
+    const { DEPTH, canopy, skyline, motes } = scene;
+
+    // Color adaptation: authentic moonlit sage-ivory on Ethereal Walk / Realistic, softly tinted on custom themes
+    const isNativeEthereal = this.theme === "ethereal_walk" || this.theme === "realistic";
+    const [ar, ag, ab] = FUI_ACCENTS[this.theme] || FUI_ACCENTS.ethereal_walk;
+    const baseR = isNativeEthereal ? 214 : Math.round(175 + ar * 0.32);
+    const baseG = isNativeEthereal ? 222 : Math.round(178 + ag * 0.32);
+    const baseB = isNativeEthereal ? 202 : Math.round(175 + ab * 0.32);
+    const glowR = isNativeEthereal ? 242 : Math.round(160 + ar * 0.38);
+    const glowG = isNativeEthereal ? 246 : Math.round(160 + ag * 0.38);
+    const glowB = isNativeEthereal ? 232 : Math.round(158 + ab * 0.38);
+
+    // Pure pitch-black atmospheric night void
+    ctx.fillStyle = "#030404";
+    ctx.fillRect(0, 0, W, H);
+
+    // First-person continuous forward walk camera with gentle human stride & sway
+    const walkZ = t * 4.6;
+    const camX = Math.sin(t * 0.38) * 0.44 + Math.cos(t * 0.19) * 0.18;
+    const camY = 1.62 + Math.sin(t * 2.15) * 0.065;
+    const yaw = Math.sin(t * 0.32) * 0.075;
+    const pitch = -0.02 + Math.cos(t * 0.25) * 0.028;
+    const cy = Math.cos(yaw), sy = Math.sin(yaw);
+    const cx = Math.cos(pitch), sx = Math.sin(pitch);
+
+    const focal = Math.min(W, H) * 0.78 * this.scaleFactor;
+    const vanishX = W * 0.5 - yaw * focal * 0.55;
+    const vanishY = H * 0.52 + pitch * focal * 0.45;
+
+    const projectCam = (wx, wy, relZ) => {
+      const dx = wx - camX;
+      const dy = wy - camY;
+      const dz = relZ;
+      const rx = dx * cy + dz * sy;
+      const rz1 = -dx * sy + dz * cy;
+      const ry = dy * cx - rz1 * sx;
+      const rz = dy * sx + rz1 * cx;
+      if (rz <= 0.45) return null;
+      const f = focal / rz;
+      return { sx: W * 0.5 + rx * f, sy: H * 0.52 - ry * f, rz, f };
+    };
+
+    // Layer 1: Ethereal Moonlit Clearing Bloom at the end of the tree tunnel
+    const portalR = Math.min(W, H) * (0.24 + 0.025 * Math.sin(t * 0.9)) * this.scaleFactor;
+    const portalGrad = ctx.createRadialGradient(
+      vanishX, vanishY - portalR * 0.12, portalR * 0.04,
+      vanishX, vanishY - portalR * 0.12, portalR * 1.45
+    );
+    portalGrad.addColorStop(0, `rgba(${glowR}, ${glowG}, ${glowB}, 0.92)`);
+    portalGrad.addColorStop(0.22, `rgba(${baseR}, ${baseG}, ${baseB}, 0.42)`);
+    portalGrad.addColorStop(0.55, `rgba(${baseR}, ${baseG}, ${baseB}, 0.11)`);
+    portalGrad.addColorStop(1, "rgba(3, 4, 4, 0)");
+    ctx.fillStyle = portalGrad;
+    ctx.fillRect(0, 0, W, H);
+
+    // Layer 2: Distant City Skyline Pointcloud Towers peeking beyond upper canopy
+    for (let i = 0; i < skyline.length; i++) {
+      const s = skyline[i];
+      const p = projectCam(s.x, s.y, s.z);
+      if (!p || p.sx < -4 || p.sx > W + 4 || p.sy < -4 || p.sy > H + 4) continue;
+      const alpha = s.lum * (0.48 + 0.12 * Math.sin(t * 1.2 + i));
+      ctx.fillStyle = `rgba(${glowR}, ${glowG}, ${glowB}, ${alpha.toFixed(3)})`;
+      ctx.fillRect(p.sx, p.sy, s.sz, s.sz);
+    }
+
+    // Layer 3: Haunting Undulating LiDAR Scan-Line Ground (longitudinal strips + rolling elevation contours)
+    // Smoothly morphs between crisp perspective scan-lines and gently terraced garden path waves
+    const waveMorph = 0.52 + 0.48 * Math.sin(t * 0.24);
+    const groundY = (gx, worldZ) => {
+      const pathCurve = Math.sin(worldZ * 0.14) * 0.72;
+      const distFromPath = Math.abs(gx - pathCurve);
+      // Flat central path rising gently into terraced garden embankments on left & right
+      const bank = Math.max(0, distFromPath - 1.35);
+      const bankRise = Math.pow(bank, 1.38) * 0.28;
+      const ripple =
+        waveMorph * (
+          Math.sin(worldZ * 0.42 - t * 0.7) * 0.14 +
+          Math.cos(gx * 0.65 + worldZ * 0.25) * 0.11 * Math.min(1, distFromPath * 0.4)
+        );
+      return bankRise + ripple;
+    };
+
+    const lanes = W < 540 ? 24 : 34;
+    const zSteps = 44;
+    const zStepSize = (DEPTH - 1.2) / zSteps;
+    const zPhase = walkZ % zStepSize;
+
+    // 3a. Longitudinal perspective scan-line ribbons (dotted fine rays receding to the clearing)
+    for (let li = 0; li < lanes; li++) {
+      const u = (li / (lanes - 1)) * 2 - 1; // -1 .. +1
+      const gx = u * 8.2;
+      const laneEdgeFade = 1 - Math.abs(u) * 0.55;
+
+      for (let zi = 0; zi < zSteps; zi++) {
+        const relZ = 1.15 + zi * zStepSize - zPhase;
+        if (relZ < 0.75) continue;
+        const worldZ = walkZ + relZ;
+        const gy = groundY(gx, worldZ);
+        const p = projectCam(gx, gy, relZ);
+        if (!p || p.sx < -6 || p.sx > W + 6 || p.sy < H * 0.36 || p.sy > H + 6) continue;
+
+        const nextRelZ = relZ + zStepSize * 0.62;
+        const p2 = projectCam(gx, groundY(gx, walkZ + nextRelZ), nextRelZ);
+        const depthFade = Math.max(0, 1 - relZ / DEPTH);
+        const clearingLight = Math.exp(-Math.pow(gx * 0.42, 2)) * 0.45 + 0.55;
+        const alpha = Math.min(0.75, depthFade * laneEdgeFade * clearingLight * 0.62);
+        if (alpha < 0.03) continue;
+
+        if (p2 && Math.abs(p2.sx - p.sx) < 60 && Math.abs(p2.sy - p.sy) < 60) {
+          ctx.strokeStyle = `rgba(${baseR}, ${baseG}, ${baseB}, ${(alpha * 0.55).toFixed(3)})`;
+          ctx.lineWidth = Math.max(0.55, Math.min(1.35, p.f * 0.0055));
+          ctx.beginPath();
+          ctx.moveTo(p.sx, p.sy);
+          ctx.lineTo(p2.sx, p2.sy);
+          ctx.stroke();
+        }
+
+        // Crisp scan-line node dot
+        const dotR = Math.max(0.75, Math.min(1.85, p.f * 0.0065));
+        ctx.fillStyle = `rgba(${glowR}, ${glowG}, ${glowB}, ${(alpha * 0.92).toFixed(3)})`;
+        ctx.fillRect(p.sx, p.sy, dotR, dotR);
+      }
+    }
+
+    // 3b. Horizontal terraced LiDAR contour wave bands (gives that haunting Frame 2 topographic flow)
+    const crossSlices = 18;
+    const crossStep = (DEPTH - 2.0) / crossSlices;
+    const crossPhase = walkZ % crossStep;
+    const crossPts = W < 540 ? 28 : 42;
+    for (let ci = 0; ci < crossSlices; ci++) {
+      const relZ = 1.6 + ci * crossStep - crossPhase;
+      if (relZ < 0.9) continue;
+      const worldZ = walkZ + relZ;
+      const depthFade = Math.max(0, 1 - relZ / DEPTH);
+      const alpha = depthFade * (0.2 + 0.24 * waveMorph);
+      if (alpha < 0.04) continue;
+
+      ctx.fillStyle = `rgba(${baseR}, ${baseG}, ${baseB}, ${alpha.toFixed(3)})`;
+      for (let pi = 0; pi < crossPts; pi++) {
+        const u = (pi / (crossPts - 1)) * 2 - 1;
+        const gx = u * 8.6;
+        const p = projectCam(gx, groundY(gx, worldZ), relZ);
+        if (!p || p.sx < -4 || p.sx > W + 4 || p.sy < H * 0.38 || p.sy > H + 4) continue;
+        const s = Math.max(0.7, Math.min(1.6, p.f * 0.0055));
+        ctx.fillRect(p.sx, p.sy, s, s);
+      }
+    }
+
+    // Layer 4: Billowing 3D Pointcloud Tree Canopy & Flanking Woods streaming past in first-person
+    for (let i = 0; i < canopy.length; i++) {
+      const c = canopy[i];
+      let relZ = ((c.z - walkZ) % DEPTH + DEPTH) % DEPTH;
+      if (relZ < 0.8) continue;
+
+      // Subtle breeze rustle in the foliage pointcloud
+      const swayX = Math.sin(t * 0.85 + c.z * 0.7 + i * 0.13) * 0.08;
+      const swayY = Math.cos(t * 0.65 + c.x * 0.5 + i * 0.07) * 0.05;
+      const p = projectCam(c.x + swayX, c.y + swayY, relZ);
+      if (!p || p.sx < -6 || p.sx > W + 6 || p.sy < -6 || p.sy > H + 6) continue;
+
+      // Atmospheric depth fade + soft halo boost for leaves bordering the luminous clearing
+      const nearFade = Math.min(1, (relZ - 0.8) / 2.2);
+      const farFade = Math.max(0.08, 1 - relZ / (DEPTH * 1.05));
+      const distToPortal = Math.hypot((p.sx - vanishX) / Math.max(1, portalR), (p.sy - vanishY) / Math.max(1, portalR));
+      const clearingKiss = Math.exp(-distToPortal * distToPortal * 0.75);
+      const alpha = Math.min(0.95, c.lum * nearFade * (farFade * 0.78 + clearingKiss * 0.68));
+      if (alpha < 0.04) continue;
+
+      const dot = Math.max(0.7, Math.min(2.6, c.sz * (p.f / 115)));
+      if (c.warm || clearingKiss > 0.35) {
+        ctx.fillStyle = `rgba(${glowR}, ${glowG}, ${glowB}, ${alpha.toFixed(3)})`;
+      } else {
+        ctx.fillStyle = `rgba(${baseR}, ${baseG}, ${baseB}, ${(alpha * 0.85).toFixed(3)})`;
+      }
+      ctx.fillRect(p.sx, p.sy, dot, dot);
+    }
+
+    // Layer 5: Floating Ethereal Dust Motes drifting across the night path
+    for (let i = 0; i < motes.length; i++) {
+      const m = motes[i];
+      const relZ = ((m.z - walkZ * 0.82) % DEPTH + DEPTH) % DEPTH;
+      if (relZ < 0.9) continue;
+      const mx = m.x + Math.sin(t * m.drift + m.phase) * 0.45;
+      const my = m.y + Math.cos(t * m.drift * 0.8 + m.phase) * 0.32;
+      const p = projectCam(mx, my, relZ);
+      if (!p || p.sx < -4 || p.sx > W + 4 || p.sy < -4 || p.sy > H + 4) continue;
+
+      const twinkle = 0.55 + 0.45 * Math.sin(t * 2.4 + m.phase);
+      const alpha = m.lum * twinkle * Math.min(1, (relZ - 0.9) / 2.5) * Math.max(0.15, 1 - relZ / DEPTH);
+      const sz = Math.max(1.0, Math.min(2.8, m.sz * (p.f / 135)));
+      ctx.fillStyle = `rgba(${glowR}, ${glowG}, ${glowB}, ${alpha.toFixed(3)})`;
+      ctx.fillRect(p.sx, p.sy, sz, sz);
+    }
+
+    // Subtle atmospheric vignette framing the bottom welcome bar cleanly
+    const vig = ctx.createRadialGradient(W * 0.5, H * 0.48, Math.min(W, H) * 0.22, W * 0.5, H * 0.5, Math.max(W, H) * 0.72);
+    vig.addColorStop(0, "rgba(3, 4, 4, 0)");
+    vig.addColorStop(1, "rgba(3, 4, 4, 0.58)");
+    ctx.fillStyle = vig;
+    ctx.fillRect(0, 0, W, H);
+  }
+
   renderFrame() {
     const { ctx, viewW: W, viewH: H, time: t } = this;
     if (!W || !H) return;
+
+    if (this.template === "fui_walk") {
+      this.renderPointcloudWalk();
+      return;
+    }
 
     const meta = FUI_TEMPLATES.find((item) => item.id === this.template) || FUI_TEMPLATES[0];
     const geom = this.getGeometry(this.template);

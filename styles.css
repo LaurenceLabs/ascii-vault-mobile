@@ -112,6 +112,33 @@ body[data-engine="fui"][data-theme="realistic"] .notepad-theme-backdrop {
   background-size: 26px 26px, 180px 100%;
 }
 
+/* Ethereal Pointcloud Walk 010 Theme (Moonlit Sage-Ivory on Pitch Void) */
+body[data-theme="ethereal_walk"] {
+  --bg-root: #030404;
+  --bg-surface: #0a0c0b;
+  --bg-elevated: #121513;
+  --bg-hover: #1b201d;
+  --border-subtle: rgba(216, 228, 200, 0.14);
+  --border-strong: rgba(216, 228, 200, 0.38);
+  --text-primary: #eef2e8;
+  --text-secondary: #a4ae9d;
+  --text-muted: #677063;
+  --accent: #cdd9be;
+  --accent-rgb: 205, 217, 190;
+  --accent-text: #e2ecd6;
+  --accent-fg: #090d09;
+  --accent-border: rgba(205, 217, 190, 0.38);
+  --accent-glow: rgba(205, 217, 190, 0.34);
+  --accent-soft: rgba(205, 217, 190, 0.13);
+}
+
+body[data-theme="ethereal_walk"] .notepad-theme-backdrop {
+  opacity: 0.22;
+  background-image:
+    radial-gradient(circle at 50% 25%, rgba(226, 236, 214, 0.26), transparent 55%),
+    repeating-linear-gradient(180deg, rgba(205, 217, 190, 0.14) 0px, rgba(205, 217, 190, 0.14) 1px, transparent 1px, transparent 18px);
+}
+
 /* 90s Cyberpunk Theme */
 body[data-theme="cyberpunk90s"] {
   --bg-root: #090314;
@@ -2419,6 +2446,7 @@ body[data-theme="win95"] .notepad-theme-backdrop {
 
 .theme-swatch[data-theme-choice="realistic"] { --swatch-dot: #38bdf8; }
 .theme-swatch[data-theme-choice="fui_brutalist"] { --swatch-dot: #ff222c; }
+.theme-swatch[data-theme-choice="ethereal_walk"] { --swatch-dot: #cdd9be; }
 .theme-swatch[data-theme-choice="cyberpunk90s"] { --swatch-dot: #ff2aa4; }
 .theme-swatch[data-theme-choice="fruity90s"] { --swatch-dot: #ff9f43; }
 .theme-swatch[data-theme-choice="win95"] { --swatch-dot: #00a8a8; }

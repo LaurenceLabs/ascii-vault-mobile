@@ -2106,9 +2106,13 @@
       `;
       btn.addEventListener("click", () => {
         state.draftAppearance.asciiTemplate = tpl.id;
-        // Automatically pair newer Volumetric FUI themes with their matching Red FUI secondary palette
-        // when still on default Realistic, while preserving any custom color the user chose.
-        if (!state.draftAppearance.asciiTheme || state.draftAppearance.asciiTheme === "realistic") {
+        // Automatically pair each newer Volumetric FUI / Walk theme with its matching secondary palette
+        // when on a default palette, while preserving any custom color the user explicitly chose.
+        if (tpl.id === "fui_walk") {
+          if (!state.draftAppearance.asciiTheme || state.draftAppearance.asciiTheme === "realistic" || state.draftAppearance.asciiTheme === "fui_brutalist") {
+            state.draftAppearance.asciiTheme = "ethereal_walk";
+          }
+        } else if (!state.draftAppearance.asciiTheme || state.draftAppearance.asciiTheme === "realistic" || state.draftAppearance.asciiTheme === "ethereal_walk") {
           state.draftAppearance.asciiTheme = "fui_brutalist";
         }
         applyDraftAppearanceToUI(true);
