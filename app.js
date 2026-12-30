@@ -3,6 +3,8 @@
     user: null,
     existingProfiles: [],
     activeTab: "home",
+    settingsSplitPreview: true,
+    splitCloseTimer: null,
     folders: [],
     notes: [],
     attachments: [],
@@ -39,6 +41,10 @@
 
   // DOM References
   const el = {
+    mainWorkspace: document.getElementById("main-workspace"),
+    asciiStage: document.getElementById("ascii-stage"),
+    livePreviewPill: document.getElementById("live-preview-pill"),
+    toggleLivePreviewBtn: document.getElementById("toggle-live-preview-btn"),
     tabBtns: document.querySelectorAll(".tab-btn"),
     tabPanels: document.querySelectorAll(".tab-panel"),
     userPillBtn: document.getElementById("user-pill-btn"),
@@ -417,24 +423,79 @@
     el.resumeNotePrompt.classList.remove("hidden");
   }
 
-  // Tab Switching
+  function resizeActiveHomeEngine() {
+    if (isFuiTemplate(state.draftAppearance.asciiTemplate)) {
+      if (state.fuiEngine) state.fuiEngine.resize();
+    } else if (state.engine) {
+      state.engine.resize();
+    }
+  }
+
+  function syncSettingsSplitPreview() {
+    if (!el.mainWorkspace) return;
+    const isSplit = state.activeTab === "settings" && state.settingsSplitPreview;
+    el.mainWorkspace.classList.toggle("split-home-settings", isSplit);
+    if (el.livePreviewPill) {
+      el.livePreviewPill.classList.toggle("hidden", !isSplit);
+    }
+    if (el.toggleLivePreviewBtn) {
+      el.toggleLivePreviewBtn.classList.toggle("active", state.settingsSplitPreview);
+      el.toggleLivePreviewBtn.textContent = state.settingsSplitPreview
+        ? "◧ Hide Preview"
+        : "◧ Side-by-Side Preview";
+    }
+    requestAnimationFrame(() => resizeActiveHomeEngine());
+    setTimeout(() => resizeActiveHomeEngine(), 220);
+    setTimeout(() => resizeActiveHomeEngine(), 460);
+  }
+
+  // Tab Switching (with Smooth Side-by-Side Sequence for Home ↔ Settings)
   function switchTab(tabName) {
+    const prevTab = state.activeTab;
+    clearTimeout(state.splitCloseTimer);
+    if (el.mainWorkspace) el.mainWorkspace.classList.remove("split-closing");
+
     state.activeTab = tabName;
     el.tabBtns.forEach((btn) => {
       const active = btn.dataset.tab === tabName;
       btn.classList.toggle("active", active);
       btn.setAttribute("aria-selected", String(active));
     });
-    el.tabPanels.forEach((panel) => {
-      panel.classList.toggle("active", panel.id === `tab-${tabName}`);
-    });
-    if (tabName === "home") {
-      if (isFuiTemplate(state.draftAppearance.asciiTemplate)) {
-        if (state.fuiEngine) state.fuiEngine.resize();
-      } else if (state.engine) {
-        state.engine.resize();
+
+    if (tabName === "settings") {
+      // Enter side-by-side preview sequence so user sees Home live next to Settings
+      el.tabPanels.forEach((panel) => {
+        panel.classList.toggle("active", panel.id === "tab-settings");
+      });
+      syncSettingsSplitPreview();
+    } else if (tabName === "home" && prevTab === "settings" && state.settingsSplitPreview && el.mainWorkspace) {
+      // Smooth reverse sequence: slide Settings out while Home glides back to 100%
+      el.mainWorkspace.classList.remove("split-home-settings");
+      el.mainWorkspace.classList.add("split-closing");
+      if (el.livePreviewPill) el.livePreviewPill.classList.add("hidden");
+      el.tabPanels.forEach((panel) => {
+        panel.classList.toggle("active", panel.id === "tab-home" || panel.id === "tab-settings");
+      });
+      requestAnimationFrame(() => resizeActiveHomeEngine());
+      state.splitCloseTimer = setTimeout(() => {
+        if (state.activeTab !== "home") return;
+        el.mainWorkspace.classList.remove("split-closing");
+        el.tabPanels.forEach((panel) => {
+          panel.classList.toggle("active", panel.id === "tab-home");
+        });
+        resizeActiveHomeEngine();
+      }, 370);
+    } else {
+      if (el.mainWorkspace) el.mainWorkspace.classList.remove("split-home-settings");
+      if (el.livePreviewPill) el.livePreviewPill.classList.add("hidden");
+      el.tabPanels.forEach((panel) => {
+        panel.classList.toggle("active", panel.id === `tab-${tabName}`);
+      });
+      if (tabName === "home") {
+        requestAnimationFrame(() => resizeActiveHomeEngine());
       }
     }
+
     if (tabName !== "notes") {
       hideResumePrompt();
     }
@@ -2629,6 +2690,20 @@
       }
     });
 
+    if (el.toggleLivePreviewBtn) {
+      el.toggleLivePreviewBtn.addEventListener("click", () => {
+        state.settingsSplitPreview = !state.settingsSplitPreview;
+        syncSettingsSplitPreview();
+      });
+    }
+
+    if (el.settingsNameInput) {
+      el.settingsNameInput.addEventListener("input", () => {
+        const previewName = el.settingsNameInput.value.trim() || (state.user ? state.user.name : "guest");
+        if (el.welcomePulseText) el.welcomePulseText.textContent = `welcome ${previewName}`;
+      });
+    }
+
     el.profileSettingsForm.addEventListener("submit", async (e) => {
       e.preventDefault();
       await updateSettings({
@@ -2663,6 +2738,10 @@
       state.fuiEngine = new window.MemoryCoreFUIEngine(el.asciiCanvas);
     }
     state.engine.start();
+    if (el.asciiStage && typeof ResizeObserver !== "undefined") {
+      const stageObserver = new ResizeObserver(() => resizeActiveHomeEngine());
+      stageObserver.observe(el.asciiStage);
+    }
     if (el.constellationCanvas && window.ConstellationGraph) {
       state.graph = new window.ConstellationGraph(el.constellationCanvas, (noteId) => openNote(noteId));
     }

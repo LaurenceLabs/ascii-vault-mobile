@@ -15,11 +15,15 @@
 <body data-theme="realistic">
   <div class="app-shell">
     <!-- Main Workspace Viewport -->
-    <main class="workspace">
-      <!-- TAB 1: HOME (3D ASCII Animation + Bottom-Center Pulsing Welcome) -->
+    <main class="workspace" id="main-workspace">
+      <!-- TAB 1: HOME (3D ASCII / Volumetric FUI Animation + Bottom-Center Welcome) -->
       <section id="tab-home" class="tab-panel active" role="tabpanel">
         <div class="ascii-stage" id="ascii-stage">
-          <canvas id="ascii-canvas" aria-label="3D ASCII Generated Animation"></canvas>
+          <div id="live-preview-pill" class="live-preview-pill hidden" aria-live="polite">
+            <span class="live-preview-dot"></span>
+            <span>LIVE HOME PREVIEW</span>
+          </div>
+          <canvas id="ascii-canvas" aria-label="3D Generated Animation"></canvas>
 
           <div class="welcome-overlay">
             <button id="welcome-roll-btn" class="welcome-roll-btn" type="button" title="Start taking notes now">
@@ -286,6 +290,16 @@
       <!-- TAB 3: SETTINGS (Volumetric FUI & 3D ASCII Templates, Themes, Profile & Auth) -->
       <section id="tab-settings" class="tab-panel" role="tabpanel">
         <div class="settings-container">
+          <div class="settings-split-bar">
+            <div class="settings-split-copy">
+              <span class="settings-split-eyebrow">LIVE CUSTOMIZER</span>
+              <span class="settings-split-hint">Changes preview live on your Home screen side by side</span>
+            </div>
+            <button type="button" id="toggle-live-preview-btn" class="secondary-btn active" title="Toggle Side-by-Side Home Preview">
+              ◧ Side-by-Side Preview
+            </button>
+          </div>
+
           <div class="settings-card fui-settings-card">
             <div class="settings-card-header">
               <h2>Volumetric FUI Telemetry Themes (Non-ASCII)</h2>

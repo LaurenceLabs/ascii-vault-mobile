@@ -368,11 +368,14 @@ html, body {
   box-shadow: 0 0 18px var(--accent-glow);
 }
 
-/* Main Workspace */
+/* Main Workspace & Home ↔ Settings Animated Side-by-Side Sequence */
 .workspace {
   flex: 1;
   min-height: 0;
   display: flex;
+  gap: 0;
+  overflow: hidden;
+  transition: gap 0.44s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .tab-panel {
@@ -380,10 +383,187 @@ html, body {
   width: 100%;
   height: 100%;
   min-height: 0;
+  min-width: 0;
 }
 
 .tab-panel.active {
   display: flex;
+}
+
+#tab-home {
+  flex: 1 1 100%;
+  max-width: 100%;
+  transition: flex-basis 0.44s cubic-bezier(0.22, 1, 0.36, 1), max-width 0.44s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.3s ease;
+}
+
+/* Active Side-by-Side Split Sequence: Home on Left, Settings on Right */
+.workspace.split-home-settings {
+  gap: 16px;
+}
+
+.workspace.split-home-settings #tab-home {
+  display: flex;
+  flex: 0 0 46%;
+  max-width: 46%;
+}
+
+.workspace.split-home-settings #tab-home .ascii-stage {
+  border-color: var(--accent-border);
+  box-shadow: 0 0 28px rgba(0, 0, 0, 0.45), 0 0 18px var(--accent-glow);
+}
+
+.workspace.split-home-settings #tab-settings {
+  display: flex;
+  flex: 1 1 54%;
+  animation: settingsSplitSlideIn 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Smooth Reverse Sequence when returning from Settings back to Home */
+.workspace.split-closing {
+  gap: 0;
+}
+
+.workspace.split-closing #tab-home {
+  display: flex;
+  flex: 1 1 100%;
+  max-width: 100%;
+}
+
+.workspace.split-closing #tab-settings {
+  display: flex;
+  flex: 0 0 0%;
+  opacity: 0;
+  transform: translateX(36px);
+  overflow: hidden;
+  pointer-events: none;
+  transition: flex-basis 0.36s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.24s ease, transform 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes settingsSplitSlideIn {
+  0% {
+    opacity: 0;
+    transform: translateX(38px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.live-preview-pill {
+  position: absolute;
+  top: 16px;
+  left: 16px;
+  z-index: 6;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgba(8, 10, 14, 0.72);
+  backdrop-filter: blur(10px);
+  border: 1px solid var(--accent-border);
+  color: var(--accent-text);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  pointer-events: none;
+}
+
+.live-preview-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 10px var(--accent-glow);
+  animation: liveDotPulse 1.8s ease-in-out infinite;
+}
+
+@keyframes liveDotPulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.45; transform: scale(0.82); }
+}
+
+.settings-split-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 18px;
+  border-radius: var(--radius-lg);
+  background: var(--bg-surface);
+  border: 1px solid var(--accent-border);
+}
+
+.settings-split-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.settings-split-eyebrow {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: var(--accent-text);
+}
+
+.settings-split-hint {
+  font-size: 12.5px;
+  color: var(--text-secondary);
+}
+
+.workspace.split-home-settings .settings-two-col {
+  grid-template-columns: 1fr;
+}
+
+.workspace.split-home-settings .template-grid {
+  grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+}
+
+.workspace.split-home-settings .settings-card {
+  padding: 20px 22px;
+}
+
+@media (max-width: 900px) {
+  .workspace.split-home-settings {
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .workspace.split-home-settings #tab-home {
+    flex: 0 0 34vh;
+    max-width: 100%;
+    height: 34vh;
+  }
+
+  .workspace.split-home-settings #tab-settings {
+    flex: 1 1 auto;
+    min-height: 0;
+    animation: settingsSplitSlideUp 0.38s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .workspace.split-home-settings .settings-split-bar {
+    padding: 10px 12px;
+  }
+
+  .workspace.split-home-settings .settings-split-hint {
+    display: none;
+  }
+}
+
+@keyframes settingsSplitSlideUp {
+  0% {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 /* =========================================================
