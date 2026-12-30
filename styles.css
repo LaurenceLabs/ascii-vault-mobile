@@ -3243,3 +3243,469 @@ body[data-theme="win95"] .notepad-theme-backdrop {
     grid-template-columns: 1fr;
   }
 }
+
+/* =========================================================
+   STUDY HALL — TEAMS / SLACK COLLABORATIVE ROOM & WHITEBOARD
+   ========================================================= */
+.study-hall-view {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 248px minmax(0, 1fr) 288px;
+  gap: 12px;
+  padding: 12px 14px 14px;
+  position: relative;
+  z-index: 4;
+}
+
+.sh-sidebar,
+.sh-stage,
+.sh-chat-panel {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.sh-sidebar {
+  padding: 14px;
+  gap: 14px;
+}
+
+.sh-rail-block {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+}
+
+.sh-rail-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.sh-room-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: 150px;
+  overflow-y: auto;
+}
+
+.sh-room-item {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  width: 100%;
+  padding: 7px 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+
+.sh-room-item:hover {
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+}
+
+.sh-room-item.active {
+  background: var(--accent-soft);
+  border-color: var(--accent-border);
+  color: var(--accent-text);
+  font-weight: 600;
+}
+
+.sh-room-hash {
+  opacity: 0.65;
+  font-family: var(--font-mono);
+}
+
+.sh-room-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sh-room-code-mini {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  opacity: 0.7;
+}
+
+.sh-join-row {
+  display: flex;
+  gap: 6px;
+}
+
+.sh-join-row input {
+  flex: 1;
+  min-width: 0;
+  padding: 7px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-root);
+  color: var(--text-primary);
+  font-size: 12px;
+  outline: none;
+}
+
+.sh-join-row input:focus {
+  border-color: var(--accent);
+}
+
+.compact-btn {
+  padding: 6px 11px !important;
+  font-size: 12px !important;
+}
+
+.sh-invite-box {
+  padding: 11px;
+  border-radius: var(--radius-md);
+  background: var(--bg-elevated);
+  border: 1px solid var(--accent-border);
+}
+
+.sh-member-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  overflow-y: auto;
+}
+
+.sh-member-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 6px;
+  border-radius: 10px;
+}
+
+.sh-avatar {
+  position: relative;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  border: 1px solid var(--accent-border);
+  color: var(--accent-text);
+  font-size: 11px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.sh-avatar.sm {
+  width: 22px;
+  height: 22px;
+  font-size: 9.5px;
+}
+
+.sh-presence-dot {
+  position: absolute;
+  right: -1px;
+  bottom: -1px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--text-muted);
+  border: 1.5px solid var(--bg-surface);
+}
+
+.sh-presence-dot.online {
+  background: #2ee59d;
+  box-shadow: 0 0 6px rgba(46, 229, 157, 0.7);
+}
+
+.sh-member-name {
+  flex: 1;
+  font-size: 13px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sh-role-badge {
+  font-size: 10px;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}
+
+.sh-role-badge.member {
+  background: var(--bg-elevated);
+  color: var(--text-secondary);
+}
+
+/* Center Teams Presentation Stage */
+.sh-stage-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border-subtle);
+  background: var(--bg-elevated);
+}
+
+.sh-stage-title-wrap h3 {
+  font-size: 15px;
+  color: var(--accent-text);
+  margin-bottom: 2px;
+}
+
+.sh-stage-meta {
+  font-size: 11.5px;
+  color: var(--text-secondary);
+}
+
+.sh-stage-tabs {
+  display: flex;
+  gap: 4px;
+  padding: 3px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-root);
+  border: 1px solid var(--border-subtle);
+}
+
+.sh-stage-tab {
+  padding: 6px 12px;
+  border-radius: 9px;
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.sh-stage-tab.active {
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}
+
+.sh-whiteboard-pane,
+.sh-presenter-pane {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.sh-wb-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+}
+
+.sh-wb-group {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+
+.sh-wb-canvas-wrap {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  background:
+    radial-gradient(circle, rgba(255, 255, 255, 0.08) 1px, transparent 1px),
+    var(--bg-root);
+  background-size: 22px 22px;
+  overflow: hidden;
+}
+
+.sh-wb-canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+  touch-action: none;
+  cursor: crosshair;
+}
+
+.sh-wb-stickies {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.sh-wb-sticky {
+  pointer-events: auto;
+  width: 196px;
+  min-height: 128px;
+}
+
+.sh-sticky-author {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+/* Shared Notes Presenter Stage */
+.sh-presenter-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+}
+
+.sh-note-select {
+  flex: 1;
+  min-width: 160px;
+}
+
+.sh-presenter-banner {
+  padding: 8px 16px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  color: var(--accent-text);
+  background: var(--accent-soft);
+  border-bottom: 1px solid var(--accent-border);
+}
+
+.sh-presenter-sheet {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 24px 30px;
+}
+
+.sh-presenter-sheet h2 {
+  font-size: 24px;
+  margin-bottom: 14px;
+  color: var(--accent-text);
+}
+
+/* Right Slack/Teams Chat Panel */
+.sh-chat-panel {
+  padding: 12px;
+  gap: 10px;
+}
+
+.sh-chat-messages {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-right: 2px;
+}
+
+.sh-chat-item {
+  padding: 9px 11px;
+  border-radius: 12px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.sh-chat-head {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.sh-chat-author {
+  font-size: 12.5px;
+  color: var(--accent-text);
+}
+
+.sh-chat-time {
+  margin-left: auto;
+  font-size: 10.5px;
+  color: var(--text-muted);
+}
+
+.sh-chat-body {
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--text-primary);
+  word-break: break-word;
+}
+
+.sh-chat-note-card {
+  margin-top: 4px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--accent-soft);
+  border: 1px solid var(--accent-border);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.sh-chat-note-meta {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--accent-text);
+}
+
+.sh-chat-note-actions {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.sh-chat-form {
+  display: flex;
+  gap: 6px;
+}
+
+.sh-chat-form input {
+  flex: 1;
+  min-width: 0;
+  padding: 9px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-root);
+  color: var(--text-primary);
+  font-size: 12.5px;
+  outline: none;
+}
+
+.sh-chat-form input:focus {
+  border-color: var(--accent);
+}
+
+@media (max-width: 1080px) {
+  .study-hall-view {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto minmax(340px, 1fr) 240px;
+    overflow-y: auto;
+  }
+
+  .sh-sidebar {
+    max-height: 280px;
+    overflow-y: auto;
+  }
+}

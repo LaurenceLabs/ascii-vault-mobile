@@ -25,6 +25,7 @@
     engine: null,
     fuiEngine: null,
     graph: null,
+    studyHall: null,
     graphOpen: false,
     tutorialStep: 0,
     tutorialActive: false,
@@ -1404,9 +1405,27 @@
   }
 
   function setNoteStyle(style, persist = true) {
+    const isStudyHall = style === "studyhall";
+    if (isStudyHall) {
+      if (!state.user) {
+        openAuthModal();
+        return;
+      }
+      if (state.graphOpen) setGraphOpen(false);
+      state.noteStyle = "studyhall";
+      if (el.obsidianDropzone) el.obsidianDropzone.classList.remove("word-mode");
+      if (el.wordRibbon) el.wordRibbon.classList.add("hidden");
+      if (el.canvasViewport) el.canvasViewport.classList.add("hidden");
+      el.noteStyleBtns.forEach((b) => b.classList.toggle("active", b.dataset.noteStyle === "studyhall"));
+      if (state.studyHall) state.studyHall.open();
+      return;
+    }
+
     const next = style === "word" ? "word" : "onenote";
     state.noteStyle = next;
     state.canvasData.noteStyle = next;
+    if (state.studyHall) state.studyHall.close();
+    if (el.canvasViewport && !state.graphOpen) el.canvasViewport.classList.remove("hidden");
     if (el.obsidianDropzone) {
       el.obsidianDropzone.classList.toggle("word-mode", next === "word");
     }
@@ -2804,6 +2823,21 @@
     if (el.constellationCanvas && window.ConstellationGraph) {
       state.graph = new window.ConstellationGraph(el.constellationCanvas, (noteId) => openNote(noteId));
     }
+    if (window.StudyHallController) {
+      state.studyHall = new window.StudyHallController({
+        api,
+        getNotes: () => state.notes,
+        getActiveNoteId: () => state.activeNoteId,
+        getUser: () => state.user,
+        showToast,
+        escapeHtml,
+        onImportNote: async (title, content) => {
+          await createNewNote(`${title} (Study Copy)`, content || "");
+          setNoteStyle("onenote", true);
+          showToast(`Saved "${title}" to your private vault!`);
+        }
+      });
+    }
     renderFuiTemplateGrid();
     renderTemplateGrid();
     bindEvents();
@@ -2814,6 +2848,12 @@
       if (status.authenticated && status.user) {
         applyUser(status.user);
         await loadVaultData();
+        const joinRoom = new URLSearchParams(window.location.search).get("joinRoom");
+        if (joinRoom && state.studyHall) {
+          switchTab("notes");
+          setNoteStyle("studyhall", false);
+          state.studyHall.open(joinRoom);
+        }
       } else {
         applyUser(null);
         openAuthModal();

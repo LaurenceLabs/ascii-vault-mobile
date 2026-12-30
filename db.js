@@ -4,7 +4,7 @@
 
 (() => {
   const DB_NAME = "ascii_vault_mobile_v1";
-  const DB_VERSION = 1;
+  const DB_VERSION = 2;
   const SESSION_KEY = "av_mobile_session_user_id";
 
   let dbPromise = null;
@@ -20,6 +20,9 @@
         if (!db.objectStoreNames.contains("folders")) db.createObjectStore("folders", { keyPath: "id" });
         if (!db.objectStoreNames.contains("notes")) db.createObjectStore("notes", { keyPath: "id" });
         if (!db.objectStoreNames.contains("attachments")) db.createObjectStore("attachments", { keyPath: "id" });
+        if (!db.objectStoreNames.contains("study_rooms")) db.createObjectStore("study_rooms", { keyPath: "id" });
+        if (!db.objectStoreNames.contains("study_members")) db.createObjectStore("study_members", { keyPath: "key" });
+        if (!db.objectStoreNames.contains("study_messages")) db.createObjectStore("study_messages", { keyPath: "id" });
       };
       req.onsuccess = () => resolve(req.result);
       req.onerror = () => reject(req.error);
@@ -351,6 +354,188 @@
       }
       await idbDelete("attachments", id);
       return { ok: true };
+    }
+
+    // Study Hall (Teams / Slack Collaborative Rooms, Shared Whiteboard & Notes Presenter)
+    const makeRoomCode = () => {
+      const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+      let out = "STDY-";
+      for (let i = 0; i < 4; i++) out += alphabet[Math.floor(Math.random() * alphabet.length)];
+      return out;
+    };
+
+    const upsertMember = async (roomId, targetUser, role = "member") => {
+      const now = new Date().toISOString();
+      const rec = {
+        key: `${roomId}::${targetUser.id}`,
+        roomId,
+        userId: targetUser.id,
+        displayName: targetUser.name,
+        role,
+        lastSeenAt: now
+      };
+      await idbPut("study_members", rec);
+      return rec;
+    };
+
+    const addStudyMsg = async (roomId, author, body, sharedNoteTitle = null, sharedNoteContent = null) => {
+      const now = new Date().toISOString();
+      const msg = {
+        id: uuid(),
+        roomId,
+        userId: author.id,
+        authorName: author.name,
+        body,
+        sharedNoteTitle,
+        sharedNoteContent,
+        createdAt: now
+      };
+      await idbPut("study_messages", msg);
+      const room = await idbGet("study_rooms", roomId);
+      if (room) {
+        room.updatedAt = now;
+        await idbPut("study_rooms", room);
+      }
+      return msg;
+    };
+
+    const getRoomDetail = async (roomId) => {
+      const room = await idbGet("study_rooms", roomId);
+      if (!room) throw new Error("Study Hall room not found.");
+      await upsertMember(roomId, user, room.hostUserId === user.id ? "host" : "member");
+      const members = (await idbGetAll("study_members")).filter((m) => m.roomId === roomId);
+      const messages = (await idbGetAll("study_messages"))
+        .filter((m) => m.roomId === roomId)
+        .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+      return { room, members, messages };
+    };
+
+    if (pathname === "/api/study/rooms" && method === "GET") {
+      const memberships = (await idbGetAll("study_members")).filter((m) => m.userId === user.id);
+      const roomIds = new Set(memberships.map((m) => m.roomId));
+      let rooms = (await idbGetAll("study_rooms")).filter((r) => roomIds.has(r.id));
+      if (rooms.length === 0) {
+        const now = new Date().toISOString();
+        const starter = {
+          id: uuid(),
+          code: makeRoomCode(),
+          name: "General Study Hall",
+          hostUserId: user.id,
+          whiteboardJson: JSON.stringify({ strokes: [], shapes: [], stickies: [] }),
+          presentedNoteTitle: null,
+          presentedNoteContent: null,
+          presentedBy: null,
+          updatedAt: now,
+          createdAt: now
+        };
+        await idbPut("study_rooms", starter);
+        await upsertMember(starter.id, user, "host");
+        await addStudyMsg(starter.id, user, `Opened Study Hall #${starter.name}. Share invite code ${starter.code} with classmates to collaborate!`);
+        rooms = [starter];
+      }
+      return rooms.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+    }
+
+    if (pathname === "/api/study/rooms" && method === "POST") {
+      const name = (bodyJson?.name || "").trim();
+      if (!name) throw new Error("Study room name cannot be empty.");
+      const now = new Date().toISOString();
+      const room = {
+        id: uuid(),
+        code: makeRoomCode(),
+        name,
+        hostUserId: user.id,
+        whiteboardJson: JSON.stringify({ strokes: [], shapes: [], stickies: [] }),
+        presentedNoteTitle: null,
+        presentedNoteContent: null,
+        presentedBy: null,
+        updatedAt: now,
+        createdAt: now
+      };
+      await idbPut("study_rooms", room);
+      await upsertMember(room.id, user, "host");
+      await addStudyMsg(room.id, user, `Opened Study Hall #${name}. Share invite code ${room.code} with classmates to collaborate!`);
+      return room;
+    }
+
+    if (pathname === "/api/study/rooms/join" && method === "POST") {
+      const code = (bodyJson?.code || "").trim().toUpperCase();
+      if (!code) throw new Error("Please enter an invite code.");
+      const allRooms = await idbGetAll("study_rooms");
+      let room = allRooms.find((r) => (r.code || "").toUpperCase() === code);
+      if (!room) {
+        const now = new Date().toISOString();
+        room = {
+          id: uuid(),
+          code,
+          name: `Study Room ${code}`,
+          hostUserId: user.id,
+          whiteboardJson: JSON.stringify({ strokes: [], shapes: [], stickies: [] }),
+          presentedNoteTitle: null,
+          presentedNoteContent: null,
+          presentedBy: null,
+          updatedAt: now,
+          createdAt: now
+        };
+        await idbPut("study_rooms", room);
+      }
+      await upsertMember(room.id, user, room.hostUserId === user.id ? "host" : "member");
+      await addStudyMsg(room.id, user, `${user.name} joined the Study Hall!`);
+      return room;
+    }
+
+    if (parts.length === 4 && parts[0] === "api" && parts[1] === "study" && parts[2] === "rooms" && method === "GET") {
+      return getRoomDetail(parts[3]);
+    }
+
+    if (parts.length === 5 && parts[0] === "api" && parts[1] === "study" && parts[2] === "rooms") {
+      const roomId = parts[3];
+      const action = parts[4];
+      if (action === "invite" && method === "POST") {
+        const classmate = (bodyJson?.classmate || "").trim();
+        if (!classmate) throw new Error("Enter a classmate's name or email.");
+        const allUsers = await idbGetAll("users");
+        const found = allUsers.find(
+          (u) => u.name.toLowerCase() === classmate.toLowerCase() ||
+                 (u.email && u.email.toLowerCase() === classmate.toLowerCase())
+        );
+        if (found) {
+          await upsertMember(roomId, found, "member");
+          await addStudyMsg(roomId, user, `Invited ${found.name} directly to this Study Hall room.`);
+        } else {
+          const room = await idbGet("study_rooms", roomId);
+          await upsertMember(roomId, { id: `guest-${uuid()}`, name: classmate }, "member");
+          await addStudyMsg(roomId, user, `Invited ${classmate} — share invite code ${room?.code || ""} so they can join!`);
+        }
+        return getRoomDetail(roomId);
+      }
+      if (action === "whiteboard" && method === "PUT") {
+        const room = await idbGet("study_rooms", roomId);
+        if (!room) throw new Error("Study Hall room not found.");
+        room.whiteboardJson = bodyJson?.whiteboardJson || "{}";
+        room.updatedAt = new Date().toISOString();
+        await idbPut("study_rooms", room);
+        return room;
+      }
+      if (action === "present" && method === "PUT") {
+        const room = await idbGet("study_rooms", roomId);
+        if (!room) throw new Error("Study Hall room not found.");
+        const cleanTitle = (bodyJson?.title || "").trim();
+        room.presentedNoteTitle = cleanTitle || null;
+        room.presentedNoteContent = cleanTitle ? (bodyJson?.content || "") : null;
+        room.presentedBy = cleanTitle ? user.name : null;
+        room.updatedAt = new Date().toISOString();
+        await idbPut("study_rooms", room);
+        if (cleanTitle) {
+          await addStudyMsg(roomId, user, `Now presenting note on stage: ${cleanTitle}`, cleanTitle, bodyJson?.content || "");
+        }
+        return room;
+      }
+      if (action === "messages" && method === "POST") {
+        const body = (bodyJson?.body || "").trim();
+        if (!body && !bodyJson?.sharedNoteTitle) throw new Error("Message cannot be empty.");
+        return addStudyMsg(roomId, user, body, bodyJson?.sharedNoteTitle || null, bodyJson?.sharedNoteContent || null);
+      }
     }
 
     throw new Error(`Unsupported route: ${method} ${pathname}`);

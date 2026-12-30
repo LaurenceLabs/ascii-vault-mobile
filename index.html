@@ -60,9 +60,10 @@
             </div>
 
             <div class="onenote-bar-right">
-              <div class="note-style-switch" title="Switch between OneNote open canvas and Microsoft Word document page">
+              <div class="note-style-switch" title="Switch between OneNote canvas, Word page, and Teams/Slack Study Hall">
                 <button class="style-btn active" data-note-style="onenote">OneNote</button>
                 <button class="style-btn" data-note-style="word">Word</button>
+                <button class="style-btn" data-note-style="studyhall">Study Hall</button>
               </div>
 
               <div class="zoom-control" title="Scale notepad between expansive and closer views">
@@ -168,6 +169,119 @@
               <span>Dashed line: Shared #tag / Folder</span>
               <span>Click any star to open note</span>
             </div>
+          </div>
+
+          <!-- Teams / Slack Style Collaborative Study Hall View -->
+          <div id="study-hall-view" class="study-hall-view hidden" aria-label="Study Hall Collaborative Room">
+            <aside class="sh-sidebar">
+              <div class="sh-rail-block">
+                <div class="sh-rail-header">
+                  <span class="section-label">Study Channels</span>
+                  <button type="button" id="sh-create-room-btn" class="icon-btn" title="Create Study Room">＋</button>
+                </div>
+                <div id="sh-room-list" class="sh-room-list"></div>
+                <div class="sh-join-row">
+                  <input id="sh-join-code-input" type="text" placeholder="Join code (STDY-...)" autocomplete="off" />
+                  <button type="button" id="sh-join-room-btn" class="secondary-btn compact-btn">Join</button>
+                </div>
+              </div>
+
+              <div class="sh-rail-block sh-invite-box">
+                <div class="sh-rail-header">
+                  <span class="section-label">Invite Classmates</span>
+                  <span id="sh-invite-code-pill" class="count-pill">STDY-0000</span>
+                </div>
+                <button type="button" id="sh-copy-invite-btn" class="primary-btn full-width compact-btn">🔗 Copy Invite Link</button>
+                <div class="sh-join-row">
+                  <input id="sh-invite-input" type="text" placeholder="Name or email..." autocomplete="off" />
+                  <button type="button" id="sh-invite-submit-btn" class="secondary-btn compact-btn">Invite</button>
+                </div>
+              </div>
+
+              <div class="sh-rail-block flex-grow">
+                <div class="sh-rail-header">
+                  <span class="section-label">Classmates</span>
+                  <span id="sh-member-count" class="count-pill">1</span>
+                </div>
+                <ul id="sh-member-list" class="sh-member-list"></ul>
+              </div>
+            </aside>
+
+            <section class="sh-stage">
+              <div class="sh-stage-topbar">
+                <div class="sh-stage-title-wrap">
+                  <h3 id="sh-room-title"># General Study Hall</h3>
+                  <span id="sh-room-meta" class="sh-stage-meta">1 member · Live Whiteboard Ready</span>
+                </div>
+                <div class="sh-stage-tabs" role="tablist">
+                  <button type="button" class="sh-stage-tab active" data-sh-stage="whiteboard">🎨 Whiteboard</button>
+                  <button type="button" class="sh-stage-tab" data-sh-stage="presenter">📄 Shared Notes</button>
+                </div>
+              </div>
+
+              <div id="sh-whiteboard-pane" class="sh-whiteboard-pane">
+                <div class="sh-wb-toolbar">
+                  <div class="sh-wb-group">
+                    <button type="button" class="ribbon-btn active" data-wb-tool="pen" title="Pen">🖊 Pen</button>
+                    <button type="button" class="ribbon-btn" data-wb-tool="highlighter" title="Highlighter">🖍 Mark</button>
+                    <button type="button" class="ribbon-btn" data-wb-tool="rect" title="Rectangle">▭</button>
+                    <button type="button" class="ribbon-btn" data-wb-tool="circle" title="Circle">◯</button>
+                    <button type="button" class="ribbon-btn" data-wb-tool="arrow" title="Arrow">↗</button>
+                    <button type="button" class="ribbon-btn" data-wb-tool="line" title="Line">╱</button>
+                    <button type="button" class="ribbon-btn" data-wb-tool="eraser" title="Eraser">⌫</button>
+                  </div>
+                  <div class="sh-wb-group">
+                    <button type="button" class="color-dot active" data-wb-color="#38bdf8" style="--swatch:#38bdf8" title="Cyan"></button>
+                    <button type="button" class="color-dot" data-wb-color="#ff222c" style="--swatch:#ff222c" title="Red"></button>
+                    <button type="button" class="color-dot" data-wb-color="#2ee59d" style="--swatch:#2ee59d" title="Emerald"></button>
+                    <button type="button" class="color-dot" data-wb-color="#f6b93b" style="--swatch:#f6b93b" title="Amber"></button>
+                    <button type="button" class="color-dot" data-wb-color="#9b87f5" style="--swatch:#9b87f5" title="Violet"></button>
+                    <button type="button" class="color-dot" data-wb-color="#eceef6" style="--swatch:#eceef6" title="White"></button>
+                  </div>
+                  <div class="sh-wb-group">
+                    <button type="button" class="size-dot" data-wb-size="2">S</button>
+                    <button type="button" class="size-dot active" data-wb-size="4">M</button>
+                    <button type="button" class="size-dot" data-wb-size="8">L</button>
+                  </div>
+                  <div class="sh-wb-group">
+                    <button type="button" id="sh-wb-add-sticky" class="ribbon-btn" title="Drop Shared Sticky Note">🗒 Sticky</button>
+                    <button type="button" id="sh-wb-undo" class="ribbon-btn" title="Undo">↩</button>
+                    <button type="button" id="sh-wb-clear" class="ribbon-btn" title="Clear Board">Clear</button>
+                    <button type="button" id="sh-wb-export" class="ribbon-btn" title="Export PNG">↓ PNG</button>
+                  </div>
+                </div>
+                <div class="sh-wb-canvas-wrap">
+                  <canvas id="sh-wb-canvas" class="sh-wb-canvas"></canvas>
+                  <div id="sh-wb-stickies" class="sh-wb-stickies"></div>
+                </div>
+              </div>
+
+              <div id="sh-presenter-pane" class="sh-presenter-pane hidden">
+                <div class="sh-presenter-controls">
+                  <select id="sh-note-select" class="ribbon-select sh-note-select" aria-label="Select Note to Present"></select>
+                  <button type="button" id="sh-present-note-btn" class="primary-btn compact-btn">📺 Present on Stage</button>
+                  <button type="button" id="sh-stop-present-btn" class="ghost-btn compact-btn hidden">Stop Presenting</button>
+                  <button type="button" id="sh-clone-note-btn" class="secondary-btn compact-btn hidden">+ Save Copy to My Vault</button>
+                </div>
+                <div id="sh-presenter-banner" class="sh-presenter-banner">Pick a note above to present it live to your study group.</div>
+                <article class="sh-presenter-sheet">
+                  <h2 id="sh-presenter-title">Waiting for Presenter…</h2>
+                  <div id="sh-presenter-body" class="sh-presenter-body onenote-markdown-preview"></div>
+                </article>
+              </div>
+            </section>
+
+            <aside class="sh-chat-panel">
+              <div class="sh-rail-header">
+                <span class="section-label">Live Study Chat</span>
+                <button type="button" id="sh-chat-share-note" class="secondary-btn compact-btn" title="Drop a Note Card into Chat">📄 Share Note</button>
+              </div>
+              <div id="sh-chat-messages" class="sh-chat-messages"></div>
+              <form id="sh-chat-form" class="sh-chat-form">
+                <input id="sh-chat-input" type="text" placeholder="Message study group..." autocomplete="off" />
+                <button type="submit" class="primary-btn compact-btn">Send</button>
+              </form>
+            </aside>
           </div>
 
           <!-- Right-Click Notepad Accessories Context Menu -->
@@ -568,6 +682,7 @@
   <script src="/ascii3d.js"></script>
   <script src="/fui3d.js"></script>
   <script src="/graph.js"></script>
+  <script src="/studyhall.js"></script>
   <script src="/app.js"></script>
   <script>
     if ("serviceWorker" in navigator) {
